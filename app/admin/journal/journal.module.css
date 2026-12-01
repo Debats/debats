@@ -1,0 +1,24 @@
+.total {
+  composes: meta from '../../../styles/text.module.css';
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.days {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 32px;
+  padding-bottom: 64px;
+}
+
+.empty {
+  composes: body from '../../../styles/text.module.css';
+}
+
+.paging {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}

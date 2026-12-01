@@ -1,0 +1,32 @@
+.card {
+  composes: card from '../../../styles/analysis.module.css';
+  gap: 20px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.title {
+  composes: cardTitle from '../../../styles/analysis.module.css';
+}
+
+.span {
+  composes: meta from '../../../styles/text.module.css';
+  color: var(--ink-2);
+}
+
+.reading {
+  composes: small from '../../../styles/text.module.css';
+}
+
+.link {
+  composes: inkLink from '../../../styles/blocks.module.css';
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

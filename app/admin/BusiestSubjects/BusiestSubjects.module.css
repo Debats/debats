@@ -1,0 +1,76 @@
+.card {
+  composes: card from '../../../styles/analysis.module.css';
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.title {
+  composes: cardTitle from '../../../styles/analysis.module.css';
+}
+
+.unit {
+  composes: meta from '../../../styles/text.module.css';
+  color: var(--ink-2);
+}
+
+.empty {
+  composes: cardEmpty from '../../../styles/analysis.module.css';
+}
+
+.subjects {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.subject {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+}
+
+.rank {
+  composes: meta from '../../../styles/text.module.css';
+  color: var(--ink-2);
+}
+
+.named {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.link {
+  composes: inkLink from '../../../styles/blocks.module.css';
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* Un sujet qui a quitté le site garde son nom et perd son lien */
+.gone {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+.fill {
+  height: 4px;
+  min-width: 2px;
+  border-radius: var(--radius-pill);
+  background-color: var(--ink);
+}
+
+.count {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--ink);
+}

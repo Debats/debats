@@ -2,8 +2,10 @@
 
 import Link from 'next/link'
 import { DropdownMenu } from 'radix-ui'
-import { CONTRIBUTE_HREF, FLAGS_HREF } from '../../../domain/read-models/hrefs'
+import { ADMIN_HREF, CONTRIBUTE_HREF, FLAGS_HREF } from '../../../domain/read-models/hrefs'
+import { initials } from '../../../lib/initials'
 import { useFlagsToSettle } from './use-flags-to-settle'
+import { useMayAdminister } from './use-may-administer'
 import styles from './UserMenu.module.css'
 
 interface UserMenuProps {
@@ -12,21 +14,15 @@ interface UserMenuProps {
   onSignOut: () => void
 }
 
-/** Deux lettres au plus : initiales d'un nom, ou début d'une adresse e-mail. */
-function initials(displayName: string): string {
-  const words = displayName.split(/[\s@._-]+/).filter(Boolean)
-  const letters = words.length > 1 ? words.slice(0, 2).map((w) => w[0]) : displayName.slice(0, 2)
-  return Array.from(letters).join('').toUpperCase()
-}
-
 /**
  * Le menu de la personne connectée, derrière ses initiales : son compte,
- * contribuer, les signalements à traiter quand elle en a le droit, se
- * déconnecter. Une pastille sur les initiales dit qu'il y a des signalements
+ * contribuer, les signalements à traiter quand elle en a le droit,
+ * l'espace admin quand elle administre le site, se déconnecter. Une pastille sur les initiales dit qu'il y a des signalements
  * en attente sans qu'il faille ouvrir le menu.
  */
 export default function UserMenu({ displayName, onSignOut }: UserMenuProps) {
   const flagsToSettle = useFlagsToSettle()
+  const mayAdminister = useMayAdminister()
 
   return (
     <DropdownMenu.Root>
@@ -54,6 +50,13 @@ export default function UserMenu({ displayName, onSignOut }: UserMenuProps) {
               <Link href={FLAGS_HREF} className={styles.item}>
                 Signalements
                 {flagsToSettle > 0 && <span className={styles.count}>{flagsToSettle}</span>}
+              </Link>
+            </DropdownMenu.Item>
+          )}
+          {mayAdminister && (
+            <DropdownMenu.Item asChild>
+              <Link href={ADMIN_HREF} className={styles.item}>
+                Administration
               </Link>
             </DropdownMenu.Item>
           )}

@@ -1,0 +1,59 @@
+/* Un tableau trop large défile dans sa boîte au lieu d'élargir la colonne */
+.scroller {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.head {
+  composes: label from '../../../../styles/text.module.css';
+  padding: 0 0 10px;
+  text-align: left;
+  color: var(--ink-2);
+}
+
+.headNumber {
+  composes: head;
+  padding-left: 20px;
+  text-align: right;
+}
+
+.row {
+  border-top: 1px solid var(--line);
+}
+
+.name {
+  padding: 12px 16px 12px 0;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.link {
+  composes: inkLink from '../../../../styles/blocks.module.css';
+}
+
+.share {
+  width: 30%;
+  min-width: 80px;
+  padding: 12px 0;
+}
+
+.fill {
+  height: 8px;
+  min-width: 2px;
+  border-radius: var(--radius-pill);
+  background-color: var(--ink);
+}
+
+.number {
+  padding: 12px 0 12px 20px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--ink);
+}

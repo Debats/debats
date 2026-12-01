@@ -1,0 +1,67 @@
+/* Sur un écran étroit le graphique défile dans sa boîte au lieu d'écraser ses barres */
+.scroller {
+  overflow-x: auto;
+}
+
+.chart {
+  min-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bars {
+  height: 180px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+}
+
+.value {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  color: var(--ink);
+}
+
+/* Une barre qui compte ne disparaît jamais sous l'axe, si petite soit sa part */
+.bar {
+  width: 100%;
+  min-height: 2px;
+  background-color: var(--ink);
+  border-radius: 3px 3px 0 0;
+}
+
+.axis {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+/* Une date déborde de sa colonne plutôt que d'être coupée : ses voisines sont vides */
+.tick {
+  display: flex;
+  min-height: 14px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+/* La dernière déborde vers la gauche, pour ne pas sortir du graphique */
+.tick:last-child {
+  justify-content: flex-end;
+}

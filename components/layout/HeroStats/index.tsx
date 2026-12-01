@@ -1,3 +1,4 @@
+import { counted } from '../../../lib/count'
 import styles from './HeroStats.module.css'
 
 export interface HeroStat {
@@ -16,7 +17,7 @@ export default function HeroStats({ stats }: HeroStatsProps) {
     <dl className={styles.stats}>
       {stats.map((stat) => (
         <div key={stat.label} className={styles.stat}>
-          <dd className={styles.value}>{stat.value}</dd>
+          <dd className={styles.value}>{counted(stat.value)}</dd>
           <dt className={styles.label}>{stat.label}</dt>
         </div>
       ))}

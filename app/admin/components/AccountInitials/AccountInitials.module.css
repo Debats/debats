@@ -1,0 +1,28 @@
+.initials {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background-color: var(--paper-2);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.small {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+
+.medium {
+  width: 40px;
+  height: 40px;
+  font-size: 14px;
+}
+
+.large {
+  width: 56px;
+  height: 56px;
+  font-size: 18px;
+}

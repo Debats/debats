@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { getAuthenticatedContributor } from '../actions/get-authenticated-contributor'
+import { INVITE_HREF } from '../../domain/read-models/hrefs'
 import { getRank, getNextRankThreshold } from '../../domain/reputation/permissions'
 import ContentWithSidebar from '../../components/layout/ContentWithSidebar'
 import Button from '../../components/ui/Button'
@@ -41,7 +42,7 @@ export default async function MePage() {
             <span className={styles.email}>{contributor.email}</span>
           )}
         </div>
-        <Button href="/inviter" size="small">
+        <Button href={INVITE_HREF} size="small">
           Inviter
         </Button>
       </div>

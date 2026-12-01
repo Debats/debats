@@ -1,0 +1,75 @@
+.nav {
+  background-color: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+.container {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 0 var(--container-gutter);
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.badge {
+  composes: label from '../../../../styles/text.module.css';
+  flex: none;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background-color: var(--paper-2);
+  color: var(--ink-2);
+}
+
+/* Sur un écran étroit la barre défile dans sa largeur au lieu de passer à la ligne */
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+}
+
+.item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 16px 0 14px;
+  border-bottom: 2px solid transparent;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.item:link,
+.item:visited {
+  color: var(--ink-2);
+}
+
+.item:hover {
+  color: var(--ink);
+}
+
+.current {
+  composes: item;
+  border-bottom-color: var(--ink);
+  font-weight: 600;
+}
+
+.current:link,
+.current:visited {
+  color: var(--ink);
+}
+
+.count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding: 0 var(--container-gutter-mobile);
+    gap: 16px;
+  }
+}

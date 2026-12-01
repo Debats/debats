@@ -1,0 +1,95 @@
+import { describe, it, expect, afterAll } from 'vitest'
+import { Effect } from 'effect'
+import { countActs } from '../../domain/read-models/activity-catalog'
+import { DAYS_PER_PAGE, parseJournalView } from '../../domain/read-models/journal'
+import { dayKey } from '../../domain/value-objects/day'
+import { getPrismaClient } from '../prisma/client'
+import { createAdminSupabaseClient } from '../supabase/admin'
+import { loadActivityPulse } from './activity-pulse'
+import { loadContributorsPage } from './contributors-page'
+import { loadJournalPage } from './journal-page'
+
+/** Runs against the local database (`npm run test:db`), on the journal it holds */
+const hasDatabase = Boolean(process.env.DATABASE_URL)
+
+const sum = (counts: readonly { count: number }[]) =>
+  counts.reduce((total, { count }) => total + count, 0)
+
+describe.skipIf(!hasDatabase)('what the pages of the admin space read', () => {
+  afterAll(async () => {
+    await getPrismaClient().$disconnect()
+  })
+
+  it('counts the same acts by type and by contributor', async () => {
+    const pulse = await Effect.runPromise(loadActivityPulse(null))
+
+    expect(countActs(pulse.tallies)).toBeGreaterThan(0)
+    expect(sum(pulse.actorCounts)).toBe(countActs(pulse.tallies))
+    expect(sum(pulse.statementsByDay)).toBe(
+      pulse.tallies.find(({ type }) => type === 'StatementAdded')?.count ?? 0,
+    )
+  }, 30_000)
+
+  it('ranks the subjects that received the most statements, the most first', async () => {
+    const { subjects } = await Effect.runPromise(loadActivityPulse(null))
+
+    expect(subjects.length).toBeGreaterThan(0)
+    expect(subjects.map(({ count }) => count)).toEqual(
+      subjects.map(({ count }) => count).sort((a, b) => b - a),
+    )
+  }, 30_000)
+
+  it('reads a page of days, with the entries of those it does not fold', async () => {
+    const journal = await Effect.runPromise(
+      loadJournalPage(createAdminSupabaseClient(), parseJournalView({})),
+    )
+
+    expect(journal.shown.length).toBeGreaterThan(0)
+    expect(journal.shown.length).toBeLessThanOrEqual(DAYS_PER_PAGE)
+    for (const day of journal.shown) {
+      const entries = journal.entries.get(day.day) ?? []
+      const read = entries.reduce((total, entry) => total + entry.acts.length, 0)
+      expect(read).toBe(day.folded ? 0 : day.count)
+      for (const entry of entries) expect(dayKey(entry.at)).toBe(day.day)
+    }
+  }, 60_000)
+
+  it('opens a folded day alone, by pages of acts', async () => {
+    const supabase = createAdminSupabaseClient()
+    const { days } = await Effect.runPromise(loadJournalPage(supabase, parseJournalView({})))
+    const heavy = days.find(({ folded }) => folded)
+    if (!heavy) return
+
+    const opened = await Effect.runPromise(
+      loadJournalPage(supabase, parseJournalView({ jour: heavy.day })),
+    )
+
+    expect(opened.shown.map(({ day }) => day)).toEqual([heavy.day])
+    expect((opened.entries.get(heavy.day) ?? []).length).toBeGreaterThan(0)
+    expect(Array.from(opened.entries.keys())).toEqual([heavy.day])
+  }, 60_000)
+
+  it('details the busiest contributor when none is chosen, with her acts by type', async () => {
+    const page = await Effect.runPromise(
+      loadContributorsPage({ from: null, last: dayKey(new Date()), chosenId: null }),
+    )
+
+    expect(page.chosen).toEqual(page.roster[0])
+    expect(countActs(page.tallies)).toBe(page.chosen?.acts)
+    expect(sum(page.chosen?.series ?? [])).toBe(page.chosen?.acts)
+  }, 30_000)
+
+  it('details the contributor chosen', async () => {
+    const last = dayKey(new Date())
+    const { roster } = await Effect.runPromise(
+      loadContributorsPage({ from: null, last, chosenId: null }),
+    )
+    const other = roster[roster.length - 1]
+
+    const page = await Effect.runPromise(
+      loadContributorsPage({ from: null, last, chosenId: other.id }),
+    )
+
+    expect(page.chosen?.id).toBe(other.id)
+  }, 30_000)
+})

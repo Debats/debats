@@ -1,0 +1,84 @@
+/* Un tableau trop large défile dans sa boîte au lieu d'élargir la colonne */
+.scroller {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+}
+
+.head {
+  composes: label from '../../../../styles/text.module.css';
+  padding: 0 16px 12px 0;
+  text-align: left;
+  color: var(--ink-2);
+}
+
+.headNumber {
+  composes: head;
+  padding-right: 0;
+  padding-left: 16px;
+  text-align: right;
+}
+
+.row {
+  border-top: 1px solid var(--line);
+}
+
+/* Le compte que le rail détaille */
+.chosen {
+  composes: row;
+  background-color: var(--paper);
+}
+
+.whoCell {
+  padding: 14px 16px 14px 8px;
+  font-weight: 400;
+  text-align: left;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.named {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  composes: inkLink from '../../../../styles/blocks.module.css';
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.rank {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.cell {
+  padding: 14px 16px 14px 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.quiet {
+  composes: cell;
+  color: var(--ink-2);
+}
+
+.number {
+  padding: 14px 8px 14px 16px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--ink);
+}

@@ -1,0 +1,54 @@
+.card {
+  composes: railCard from '../../../styles/blocks.module.css';
+  gap: 14px;
+}
+
+.label {
+  composes: railCardTitle from '../../../styles/blocks.module.css';
+  color: var(--ink-2);
+}
+
+.accounts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.account {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.named {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  composes: inkLink from '../../../styles/blocks.module.css';
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.rank {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.acts {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.none {
+  composes: acts;
+  color: var(--ink-2);
+}

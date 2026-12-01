@@ -1,0 +1,3 @@
+.note {
+  composes: small from '../../../styles/text.module.css';
+}

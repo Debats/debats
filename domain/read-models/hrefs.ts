@@ -136,3 +136,15 @@ export const FLAGS_HREF = '/signalements'
 /** Where a moderator settles the flags open on one entity, whatever its kind */
 export const flaggedEntityHref = (entity: { type: string; id: string }): string =>
   `${FLAGS_HREF}/${entity.type}/${entity.id}`
+
+/** The form by which a contributor invites someone to the site */
+export const INVITE_HREF = '/inviter'
+
+/** The admin space: the activity of contribution, for who administers the site */
+export const ADMIN_HREF = '/admin'
+
+/** Every act of contribution, the most recent first */
+export const ADMIN_JOURNAL_HREF = `${ADMIN_HREF}/journal`
+
+/** The accounts of the site and what each one did */
+export const ADMIN_CONTRIBUTORS_HREF = `${ADMIN_HREF}/contributeurs`

@@ -1,0 +1,28 @@
+.links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.line:first-child {
+  border-top: none;
+}
+
+.link {
+  composes: inkLink from '../../../../styles/blocks.module.css';
+}
+
+.count {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--ink);
+}

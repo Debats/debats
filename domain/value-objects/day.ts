@@ -24,5 +24,8 @@ export const dayKey = (instant: Date): string => inSiteTimezone.format(instant)
 /** The day an instant falls on, as the midnight that opens it in UTC */
 export const dayOf = (instant: Date): Date => new Date(`${dayKey(instant)}T00:00:00Z`)
 
+/** The day a name stands for, `2026-11-05`, as the midnight that opens it in UTC */
+export const dayNamed = (key: string): Date => new Date(`${key}T00:00:00Z`)
+
 /** The year a day belongs to, as the site reads it: a 1 January is never the year before */
 export const yearOf = (instant: Date): number => Number(dayKey(instant).slice(0, 4))

@@ -1,5 +1,30 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatMonthYear, formatRelativeDate, formatShortDate } from './format-date'
+import {
+  formatDate,
+  formatDayMonth,
+  formatMonthYear,
+  formatRelativeDate,
+  formatShortDate,
+  formatTime,
+  formatWeekday,
+} from './format-date'
+
+describe('the day and the hour of an instant', () => {
+  // 23:07 UTC on 30 November is 00:07 on 1 December in Paris
+  const lateInUtc = new Date('2026-11-30T23:07:51Z')
+
+  it('names the day of the week of the day the site lives', () => {
+    expect(formatWeekday(lateInUtc)).toBe('mardi 1 décembre 2026')
+  })
+
+  it('writes the day and the month without the year', () => {
+    expect(formatDayMonth(lateInUtc)).toBe('1 déc.')
+  })
+
+  it('writes the hour of the site', () => {
+    expect(formatTime(lateInUtc)).toBe('00:07')
+  })
+})
 
 /*
  * Les entrées de ces tests sont des instants explicites, jamais `new Date(y, m, d)` :

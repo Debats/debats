@@ -28,6 +28,30 @@ export function formatShortDate(date: Date): string {
   return shortForm.format(date)
 }
 
+const weekdayForm = inSiteTimezone({
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+})
+const dayMonthForm = inSiteTimezone({ day: 'numeric', month: 'short' })
+const timeForm = inSiteTimezone({ hour: '2-digit', minute: '2-digit' })
+
+/** Date longue avec son jour de la semaine, ex. « mardi 24 novembre 2026 ». */
+export function formatWeekday(date: Date): string {
+  return weekdayForm.format(date)
+}
+
+/** Jour et mois sans l'année, ex. « 24 nov. » : pour une date dont l'année va de soi. */
+export function formatDayMonth(date: Date): string {
+  return dayMonthForm.format(date)
+}
+
+/** L'heure du site, ex. « 18:30 ». */
+export function formatTime(date: Date): string {
+  return timeForm.format(date)
+}
+
 const ONE_DAY = 1000 * 60 * 60 * 24
 
 /**

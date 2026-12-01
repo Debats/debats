@@ -15,6 +15,7 @@ import {
 import { authorOnSubjectHref } from '../../domain/read-models/statement-author'
 import { DatabaseError } from '../../domain/repositories/errors'
 import { databaseError } from '../database/database-error'
+import { fetchInChunks } from '../database/in-chunks'
 import { getPrismaClient } from '../prisma/client'
 import { displayNames } from './display-names'
 
@@ -222,10 +223,14 @@ const describeKind = (supabase: SupabaseClient, type: ReviewedEntityType, ids: s
   Effect.tryPromise({
     try: async () => {
       const { table, columns, card } = DESCRIPTIONS[type]
-      const { data, error } = await supabase.from(table).select(columns).in('id', ids)
+      // The journal describes hundreds of entities at once: more ids than one address holds
+      const rows = await fetchInChunks<Row>(ids, async (chunk) => {
+        const { data, error } = await supabase.from(table).select(columns).in('id', chunk)
 
-      if (error) throw error
-      return (data as unknown as Row[]).map((row) => [row.id, card(row)] as const)
+        if (error) throw error
+        return data as unknown as Row[]
+      })
+      return rows.map((row) => [row.id, card(row)] as const)
     },
     catch: (error) => databaseError(`Failed to describe the flagged ${type}s`, error),
   })

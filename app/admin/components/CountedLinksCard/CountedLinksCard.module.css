@@ -1,0 +1,9 @@
+.card {
+  composes: railCard from '../../../../styles/blocks.module.css';
+  gap: 12px;
+}
+
+.label {
+  composes: railCardTitle from '../../../../styles/blocks.module.css';
+  color: var(--ink-2);
+}

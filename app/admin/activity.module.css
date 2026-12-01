@@ -1,0 +1,19 @@
+/* Les blocs de la colonne principale d'une page de l'espace admin, et sa fin de page */
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-bottom: 64px;
+}
+
+.card {
+  composes: card from '../../styles/analysis.module.css';
+}
+
+.title {
+  composes: cardTitle from '../../styles/analysis.module.css';
+}
+
+.empty {
+  composes: cardEmpty from '../../styles/analysis.module.css';
+}

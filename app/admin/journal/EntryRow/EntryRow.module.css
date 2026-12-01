@@ -1,0 +1,76 @@
+.entry {
+  display: grid;
+  grid-template-columns: 44px auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+
+.entry:first-child {
+  border-top: none;
+}
+
+.time {
+  composes: meta from '../../../../styles/text.module.css';
+  padding-top: 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.initials {
+  display: flex;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 5px;
+  min-width: 0;
+}
+
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 15px;
+}
+
+.name {
+  composes: inkLink from '../../../../styles/blocks.module.css';
+  font-weight: 600;
+}
+
+.site {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.gained {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.acts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (max-width: 768px) {
+  .entry {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+
+  /* Les initiales cèdent leur colonne : le nom suffit */
+  .initials {
+    display: none;
+  }
+}
