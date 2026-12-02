@@ -1,5 +1,9 @@
 const { withPlausibleProxy } = require('next-plausible')
 const { withSentryConfig } = require('@sentry/nextjs')
+const createMDX = require('@next/mdx')
+
+/* The guide is written in markdown (public/guide.md, public/guide/) and imported by its pages */
+const withMDX = createMDX({ extension: /\.md$/ })
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -42,7 +46,7 @@ const nextConfig = {
   },
 }
 
-module.exports = withSentryConfig(withPlausibleProxy()(nextConfig), {
+module.exports = withSentryConfig(withPlausibleProxy()(withMDX(nextConfig)), {
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
   silent: !process.env.CI,

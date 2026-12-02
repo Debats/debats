@@ -24,20 +24,11 @@ import { createReadStream } from 'node:fs'
 import { readdir, stat } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import Anthropic, { toFile } from '@anthropic-ai/sdk'
-import { CHANTIER_AGENT_SYSTEM } from '../infra/ai/chantier-agent-prompt'
+import { CHANTIER_AGENT_SKILLS, CHANTIER_AGENT_SYSTEM } from '../infra/ai/chantier-agent-prompt'
 import { SITE_URL } from '../app/site'
 
 const AGENT_NAME = 'Agent de contenu Débats.co'
 const MODEL = 'claude-opus-5-5'
-/** The skills the system prompt names, each a folder of CHANTIER_SKILLS_DIR */
-const SKILLS = [
-  'debats-agent',
-  'contribution-pipeline',
-  'find-subject-positions',
-  'find-figure-positions',
-  'find-organisation-positions',
-  'extract-positions-from-media',
-]
 
 async function main() {
   const env = process.env
@@ -71,7 +62,8 @@ async function publishSkills(client: Anthropic, skillsDir: string): Promise<stri
     existing.set(skill.display_name, skill.id)
   }
   const ids: string[] = []
-  for (const name of SKILLS) {
+  /* Each skill the system prompt names is a folder of CHANTIER_SKILLS_DIR */
+  for (const name of CHANTIER_AGENT_SKILLS) {
     const folder = join(skillsDir, name)
     const files = await Promise.all(
       (await filesUnder(folder)).map((path) =>

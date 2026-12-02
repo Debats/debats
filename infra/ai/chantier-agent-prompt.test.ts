@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { chantierOpeningMessage, chantierTakeoverMessage } from './chantier-agent-prompt'
+import {
+  CHANTIER_AGENT_SKILLS,
+  CHANTIER_AGENT_SYSTEM,
+  chantierOpeningMessage,
+  chantierTakeoverMessage,
+} from './chantier-agent-prompt'
 
 const SITE = 'https://debats.co'
 
@@ -18,6 +23,17 @@ const adopted = {
   existingDrafts: 224,
   recap: null,
 }
+
+describe('CHANTIER_AGENT_SYSTEM', () => {
+  it('names every skill the agent is given, so none is published without being pointed at', () => {
+    expect(CHANTIER_AGENT_SKILLS.length).toBeGreaterThan(0)
+    for (const skill of CHANTIER_AGENT_SKILLS) expect(CHANTIER_AGENT_SYSTEM).toContain(skill)
+  })
+
+  it('sends the agent to the rules of the site, where the site serves them', () => {
+    expect(CHANTIER_AGENT_SYSTEM).toContain('$DEBATS_URL/guide.md')
+  })
+})
 
 describe('chantierTakeoverMessage', () => {
   const taken = {
@@ -72,7 +88,7 @@ describe('chantierTakeoverMessage', () => {
 })
 
 describe('chantierOpeningMessage', () => {
-  it('asks a fresh chantier for its title and a plan, and says where the site is', () => {
+  it('asks a fresh chantier for its title, and says where the site is', () => {
     const message = chantierOpeningMessage(fresh, SITE)
 
     expect(message).toContain('Consigne : Qui s’est positionné sur la taxe Zucman ?')
@@ -80,6 +96,13 @@ describe('chantierOpeningMessage', () => {
     expect(message).toContain('"chantier": "chantier-1"')
     expect(message).toContain('le titre du chantier (une ligne « # … »)')
     expect(message).not.toContain('repris')
+  })
+
+  it('sets a fresh chantier to work at once, without waiting for a go', () => {
+    const message = chantierOpeningMessage(fresh, SITE)
+
+    expect(message).toContain('sans attendre de go')
+    expect(message).not.toContain('attendez le go')
   })
 
   it('tells an adopted chantier its title and what it holds, and asks for an inventory first', () => {

@@ -2,6 +2,7 @@ import { MetadataRoute } from 'next'
 import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { createAdminSupabaseClient } from '../infra/supabase/admin'
+import { GUIDE_HREF, guideChapterHref, guideChapterSlugs } from './guide/guide-docs'
 import { createSubjectRepository } from '../infra/database/subject-repository-supabase'
 import { createPublicFigureRepository } from '../infra/database/public-figure-repository-supabase'
 import { createThemeRepository } from '../infra/database/theme-repository-supabase'
@@ -100,10 +101,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.3,
     },
     {
-      url: `${BASE_URL}/guide`,
+      url: `${BASE_URL}${GUIDE_HREF}`,
       changeFrequency: 'monthly',
       priority: 0.3,
     },
+    ...guideChapterSlugs().map((slug) => ({
+      url: `${BASE_URL}${guideChapterHref(slug)}`,
+      changeFrequency: 'monthly' as const,
+      priority: 0.3,
+    })),
     {
       url: `${BASE_URL}/contact`,
       changeFrequency: 'monthly',

@@ -1,3 +1,46 @@
-.container {
-  composes: narrow from '../../styles/prose.module.css';
+/* A page of the guide: one markdown file, rendered as it reads */
+.doc {
+  composes: narrow prose from '../../styles/prose.module.css';
+}
+
+.doc h1 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 44px;
+  line-height: 1.1;
+  color: var(--ink);
+  margin: 0 0 16px;
+}
+
+/* The line under the title says what the page is about */
+.doc h1 + p {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  line-height: 1.4;
+  margin-bottom: 40px;
+}
+
+.doc h3 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1.25;
+  color: var(--ink);
+  margin: 32px 0 12px;
+}
+
+.doc p + ul {
+  margin-top: -8px;
+}
+
+.doc hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 48px 0 20px;
+}
+
+@media (max-width: 768px) {
+  .doc h1 {
+    font-size: 34px;
+  }
 }
