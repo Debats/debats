@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { getAdminContributor } from '../../app/actions/admin-guard'
 import { siteDescription } from '../../app/site'
 import {
   ARGUMENTS_HREF,
@@ -69,21 +68,13 @@ function FooterColumn({ title, links }: { title: string; links: FooterLink[] }) 
   )
 }
 
-export default async function Footer() {
-  const admin = await getAdminContributor()
+const PROJECT_LINKS: FooterLink[] = [
+  { href: '/a-propos', label: 'À propos' },
+  { href: '/credits', label: 'Crédits' },
+  { href: '/mentions-legales', label: 'Mentions légales' },
+]
 
-  const projectLinks: FooterLink[] = [
-    { href: '/a-propos', label: 'À propos' },
-    { href: '/credits', label: 'Crédits' },
-    { href: '/mentions-legales', label: 'Mentions légales' },
-    ...(admin
-      ? [
-          { href: '/admin/drafts', label: 'Brouillons' },
-          { href: '/admin/chantiers', label: 'Chantiers' },
-        ]
-      : []),
-  ]
-
+export default function Footer() {
   return (
     <footer className={styles.footer}>
       <div className={styles.container}>
@@ -127,7 +118,7 @@ export default async function Footer() {
               { href: '/contact', label: 'Contact' },
             ]}
           />
-          <FooterColumn title="Projet" links={projectLinks} />
+          <FooterColumn title="Projet" links={PROJECT_LINKS} />
         </nav>
       </div>
     </footer>
