@@ -124,9 +124,14 @@ export async function removeTestWrites(written: {
   figureIds?: string[]
 }): Promise<void> {
   const prisma = getPrismaClient()
-  const statementIds = written.statementIds ?? []
   const subjectIds = written.subjectIds ?? []
   const figureIds = written.figureIds ?? []
+  // The rows of her statements go with her; their streams would stay behind, acts about nothing
+  const hers = await prisma.statements.findMany({
+    where: { public_figure_id: { in: figureIds } },
+    select: { id: true },
+  })
+  const statementIds = [...(written.statementIds ?? []), ...hers.map(({ id }) => id)]
   await prisma.statements.deleteMany({ where: { id: { in: statementIds } } })
   await prisma.subjects.deleteMany({ where: { id: { in: subjectIds } } })
   await prisma.public_figures.deleteMany({ where: { id: { in: figureIds } } })
