@@ -3,7 +3,12 @@ import { SupabaseClient } from '@supabase/supabase-js'
 import { ReviewedEntity, reviewStream } from '../../domain/aggregates/review'
 import { FlagOutcome, FlagReason, ReviewedEntityType } from '../../domain/aggregates/review-events'
 import { Revision } from '../../domain/events/event-store'
-import { EntityCard, FlagsView, QueuedFlag } from '../../domain/read-models/flag-queue'
+import {
+  EntityCard,
+  EntityMention,
+  FlagsView,
+  QueuedFlag,
+} from '../../domain/read-models/flag-queue'
 import {
   argumentHref,
   figureHref,
@@ -139,6 +144,13 @@ type Titled = { title: string; slug: string }
 const whenLive = (row: Row, href: string, editHref: string | null) =>
   row.deleted_at ? { href: null, editHref: null } : { href, editHref }
 
+/** What an entity is told apart by, led to its page unless the entity left the site */
+const mention = (row: Row, lead: string | null, title: string, href: string): EntityMention => ({
+  lead,
+  title,
+  href: row.deleted_at ? null : href,
+})
+
 /** How each kind of entity is read and named: its columns, then the card they make */
 const DESCRIPTIONS: Record<
   ReviewedEntityType,
@@ -151,7 +163,7 @@ const DESCRIPTIONS: Record<
       const href = subjectHref(row.slug as string)
       return {
         title: row.title as string,
-        detail: null,
+        mentions: [],
         ...whenLive(row, href, `${href}/modifier`),
       }
     },
@@ -161,7 +173,7 @@ const DESCRIPTIONS: Record<
     columns: 'id, name, slug, deleted_at',
     card: (row) => {
       const href = figureHref(row.slug as string)
-      return { title: row.name as string, detail: null, ...whenLive(row, href, `${href}/modifier`) }
+      return { title: row.name as string, mentions: [], ...whenLive(row, href, `${href}/modifier`) }
     },
   },
   organisation: {
@@ -169,7 +181,7 @@ const DESCRIPTIONS: Record<
     columns: 'id, name, slug, deleted_at',
     card: (row) => {
       const href = organisationHref(row.slug as string)
-      return { title: row.name as string, detail: null, ...whenLive(row, href, `${href}/modifier`) }
+      return { title: row.name as string, mentions: [], ...whenLive(row, href, `${href}/modifier`) }
     },
   },
   argument: {
@@ -178,7 +190,7 @@ const DESCRIPTIONS: Record<
     // An argument is renamed from the menu of its own page: it has no edit form
     card: (row) => ({
       title: row.title as string,
-      detail: null,
+      mentions: [],
       ...whenLive(row, argumentHref({ slug: row.slug as string }), null),
     }),
   },
@@ -190,7 +202,7 @@ const DESCRIPTIONS: Record<
       const href = positionHref(subject.slug, row.slug as string)
       return {
         title: row.title as string,
-        detail: `sur ${subject.title}`,
+        mentions: [mention(row, 'sur', subject.title, subjectHref(subject.slug))],
         ...whenLive(row, href, `${href}/modifier`),
       }
     },
@@ -198,22 +210,22 @@ const DESCRIPTIONS: Record<
   statement: {
     table: 'statements',
     columns:
-      'id, deleted_at, public_figures (name, slug), organisations (name, slug), positions!inner (title, subjects!inner (title, slug))',
+      'id, deleted_at, public_figures (name, slug), organisations (name, slug), positions!inner (title, slug, subjects!inner (title, slug))',
     card: (row) => {
       const figure = row.public_figures as Named | null
       const organisation = row.organisations as Named | null
-      const position = row.positions as { title: string; subjects: Titled }
+      const position = row.positions as Titled & { subjects: Titled }
+      const subject = position.subjects
       const author = figure
         ? { kind: 'public_figure' as const, ...figure }
         : { kind: 'organisation' as const, ...(organisation as Named) }
       return {
         title: author.name,
-        detail: `pour ${position.title} · ${position.subjects.title}`,
-        ...whenLive(
-          row,
-          authorOnSubjectHref(author, position.subjects.slug),
-          statementEditHref(row.id),
-        ),
+        mentions: [
+          mention(row, 'pour', position.title, positionHref(subject.slug, position.slug)),
+          mention(row, null, subject.title, subjectHref(subject.slug)),
+        ],
+        ...whenLive(row, authorOnSubjectHref(author, subject.slug), statementEditHref(row.id)),
       }
     },
   },

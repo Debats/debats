@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { actKind } from '../../../../domain/read-models/activity-catalog'
 import { EntityCard } from '../../../../domain/read-models/flag-queue'
 import {
@@ -7,6 +6,7 @@ import {
   quoteOf,
   entityOf,
 } from '../../../../domain/read-models/journal'
+import EntityLink from './EntityLink'
 import styles from './ActLine.module.css'
 
 interface ActLineProps {
@@ -33,14 +33,14 @@ export default function ActLine({ act, cards }: ActLineProps) {
         {card && (
           <>
             {' · '}
-            {card.href ? (
-              <Link href={card.href} className={styles.entity}>
-                {card.title}
-              </Link>
-            ) : (
-              <span className={styles.gone}>{card.title}</span>
-            )}
-            {card.detail && <span className={styles.detail}> {card.detail}</span>}
+            <EntityLink title={card.title} href={card.href} main />
+            {card.mentions.map((mention, index) => (
+              <span key={mention.title} className={styles.detail}>
+                {index > 0 ? ' · ' : ' '}
+                {mention.lead && `${mention.lead} `}
+                <EntityLink title={mention.title} href={mention.href} />
+              </span>
+            ))}
           </>
         )}
         {named && named !== card?.title && <span className={styles.named}> · « {named} »</span>}

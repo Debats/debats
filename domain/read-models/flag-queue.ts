@@ -22,11 +22,24 @@ export interface FlaggedEntity {
   flags: QueuedFlag[]
 }
 
+/** Something an entity is told apart by, with the page that shows it */
+export interface EntityMention {
+  /** The word that ties it to the entity: « pour » a position, « sur » a subject */
+  lead: string | null
+  title: string
+  /** Its page on the site; null once the entity left */
+  href: string | null
+}
+
+/** What tells an entity apart, in one phrase */
+export const detailOf = (mentions: readonly EntityMention[]): string | null =>
+  mentions.map(({ lead, title }) => (lead ? `${lead} ${title}` : title)).join(' · ') || null
+
 /** An entity as the queue names it, whatever its kind */
 export interface EntityCard {
   title: string
-  /** What tells it apart: the position of a statement, the subject of a position… */
-  detail: string | null
+  /** What tells it apart: the position of a statement then its subject, the subject of a position… */
+  mentions: EntityMention[]
   /** Its page on the site; null once it left */
   href: string | null
   /** Where it is edited; null when it has no form of its own, or has left the site */

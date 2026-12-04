@@ -4,6 +4,7 @@ import {
   ENTITY_KIND_LABELS,
   EntityCard,
   FlaggedEntity,
+  detailOf,
 } from '../../../domain/read-models/flag-queue'
 import { flaggedEntityHref } from '../../../domain/read-models/hrefs'
 import { formatShortDate } from '../../../lib/format-date'
@@ -23,6 +24,7 @@ interface FlaggedEntityRowProps {
 export default function FlaggedEntityRow({ entry, card, toSettle }: FlaggedEntityRowProps) {
   const { entity, flags } = entry
   const title = card?.title ?? 'Contenu disparu'
+  const detail = card ? detailOf(card.mentions) : null
 
   return (
     <article className={styles.row}>
@@ -39,7 +41,7 @@ export default function FlaggedEntityRow({ entry, card, toSettle }: FlaggedEntit
           ) : (
             title
           )}
-          {card?.detail && <span className={styles.detail}> {card.detail}</span>}
+          {detail && <span className={styles.detail}> {detail}</span>}
         </p>
         <div className={styles.flags}>
           {flags.map((flag) => (

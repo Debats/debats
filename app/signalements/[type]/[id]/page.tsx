@@ -7,7 +7,7 @@ import PageHero from '../../../../components/layout/PageHero'
 import StatementBody from '../../../../components/statements/StatementBody'
 import StatementSource from '../../../../components/statements/StatementSource'
 import ActionLink from '../../../../components/ui/ActionLink'
-import { ENTITY_KIND_LABELS, EntityCard } from '../../../../domain/read-models/flag-queue'
+import { ENTITY_KIND_LABELS, EntityCard, detailOf } from '../../../../domain/read-models/flag-queue'
 import { FLAGS_HREF } from '../../../../domain/read-models/hrefs'
 import { isReviewedEntity, thisEntity } from '../../../../domain/read-models/review'
 import { ReviewedEntity } from '../../../../domain/aggregates/review'
@@ -66,6 +66,7 @@ export default async function SettleFlagsPage({ params }: PageProps) {
   ])
   const card = cards.get(entity.id)
   if (!card) notFound()
+  const detail = detailOf(card.mentions)
 
   return (
     <>
@@ -81,7 +82,7 @@ export default async function SettleFlagsPage({ params }: PageProps) {
             <div className={pageStyles.entity}>
               <p className={pageStyles.entityTitle}>
                 {card.title}
-                {card.detail && <span className={pageStyles.entityDetail}> {card.detail}</span>}
+                {detail && <span className={pageStyles.entityDetail}> {detail}</span>}
               </p>
               {statement && (
                 <>

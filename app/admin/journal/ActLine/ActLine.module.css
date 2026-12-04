@@ -20,9 +20,24 @@
   font-weight: 600;
 }
 
+/* Ce qui situe l'entité : la position tenue, le sujet. Un lien aussi, d'un poids en dessous */
+.mention {
+  composes: inkLink from '../../../../styles/blocks.module.css';
+}
+
+.entity:hover,
+.mention:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* Une entité qui a quitté le site garde son nom et perd son lien */
 .gone {
   font-weight: 600;
+  color: var(--ink-2);
+}
+
+.mentionGone {
   color: var(--ink-2);
 }
 

@@ -104,7 +104,7 @@ const UNREVIEWED: Record<
     columns: 'id, name, slug',
     card: (row) => ({
       title: row.name as string,
-      detail: null,
+      mentions: [],
       href: themeHref(row.slug as string),
       editHref: null,
     }),
@@ -114,7 +114,7 @@ const UNREVIEWED: Record<
     columns: 'id, name, slug',
     card: (row) => ({
       title: row.name as string,
-      detail: null,
+      mentions: [],
       href: occupationFamilyHref({ slug: row.slug as string }),
       editHref: null,
     }),
@@ -124,7 +124,7 @@ const UNREVIEWED: Record<
     columns: 'id, title, slug',
     card: (row) => ({
       title: row.title as string,
-      detail: null,
+      mentions: [],
       href: jointDeclarationHref({ slug: row.slug as string }),
       editHref: null,
     }),
@@ -134,7 +134,7 @@ const UNREVIEWED: Record<
     columns: 'id, invitee_name',
     card: (row) => ({
       title: row.invitee_name as string,
-      detail: null,
+      mentions: [],
       href: null,
       editHref: null,
     }),

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { flagsViewHref, parseFlagsView, queueOf, QueuedFlag } from './flag-queue'
+import { detailOf, flagsViewHref, parseFlagsView, queueOf, QueuedFlag } from './flag-queue'
 
 const flag = (overrides: Partial<QueuedFlag>): QueuedFlag => ({
   id: 'flag',
@@ -48,6 +48,21 @@ describe('parseFlagsView', () => {
 
   it('ignores a kind that is not one', () => {
     expect(parseFlagsView({ type: 'theme' })).toEqual({ settled: false, type: null })
+  })
+})
+
+describe('detailOf', () => {
+  it('says what tells an entity apart in one phrase, each mention after its word', () => {
+    expect(
+      detailOf([
+        { lead: 'pour', title: 'Pour', href: '/s/retraites/pour' },
+        { lead: null, title: 'Les retraites', href: '/s/retraites' },
+      ]),
+    ).toBe('pour Pour · Les retraites')
+  })
+
+  it('says nothing of an entity nothing tells apart', () => {
+    expect(detailOf([])).toBeNull()
   })
 })
 

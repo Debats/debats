@@ -91,7 +91,10 @@ describe.skipIf(!hasDatabase)('flag queue read side', () => {
 
     const card = cards.get(statementId)
     expect(card?.title).toBeTruthy()
-    expect(card?.detail).toMatch(/^pour /)
+    // The position it holds, then the subject: each with its own page
+    expect(card?.mentions.map(({ lead }) => lead)).toEqual(['pour', null])
+    expect(card?.mentions[0].href).toMatch(/^\/s\/.+\/.+/)
+    expect(card?.mentions[1].href).toMatch(/^\/s\/[^/]+$/)
     expect(card?.href).toMatch(/^\/[po]\/.+\/s\/.+/)
     expect(card?.editHref).toBe(statementEditHref(statementId))
     // An entity the tables do not hold has no card
