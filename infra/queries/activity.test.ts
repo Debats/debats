@@ -69,7 +69,8 @@ describe.skipIf(!hasDatabase)('the activity read from the journal', () => {
       }),
       '2099-03-11T09:00:00Z',
     )
-    await write(backfilled, nadia, 0, confirmed('subject'), '2099-03-10T10:00:00Z', {
+    // What the journal took over from the tables, dated the day it was done
+    await write(backfilled, nadia, 0, confirmed('subject'), '2099-02-20T10:00:00Z', {
       source: 'backfill',
     })
   })
@@ -84,13 +85,19 @@ describe.skipIf(!hasDatabase)('the activity read from the journal', () => {
     await prisma().$disconnect()
   })
 
-  it('tallies the acts by type, and leaves out what a backfill wrote', async () => {
+  it('tallies the acts by type', async () => {
     const tallies = await Effect.runPromise(tallyActs({ from: FROM }))
 
     expect(byKey(tallies, ({ type }) => type)).toEqual([
       { type: 'Confirmed', count: 2 },
       { type: 'Flagged', count: 1 },
     ])
+  })
+
+  it('counts what the journal took over from the tables, on the day it was done', async () => {
+    expect(
+      await Effect.runPromise(countActsByDay({ from: '2099-02-01', to: '2099-02-28' })),
+    ).toEqual([{ day: '2099-02-20', count: 1 }])
   })
 
   it('keeps the acts of one contributor', async () => {

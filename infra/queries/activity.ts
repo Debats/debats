@@ -16,9 +16,10 @@ import { getPrismaClient } from '../prisma/client'
 
 /**
  * The activity of contribution, counted from the journal. Only the acts
- * (`domain/read-models/activity-catalog.ts`) are counted, and never what a
- * backfill wrote: a backfill tells what the tables held, not what someone did
- * that day. Days are the site's, in Paris.
+ * (`domain/read-models/activity-catalog.ts`) are counted, those the journal
+ * took over from the tables among them: a backfill dates each on the day it
+ * was done, though it knows only the additions that were still there. Days
+ * are the site's, in Paris.
  */
 
 /** Which acts are counted */
@@ -46,14 +47,13 @@ const midnightAfter = (day: string) =>
 /** The day of the site an event falls on, as its name */
 export const DAY = Prisma.sql`to_char(occurred_at AT TIME ZONE ${SITE_TIMEZONE}, 'YYYY-MM-DD')`
 
-/** The condition that keeps the acts of a scope, and nothing a backfill wrote */
+/** The condition that keeps the acts of a scope */
 export function acts({ from, to, actorId, types }: ActScope): Prisma.Sql {
   const kept = types ?? ACT_TYPES
   // No type kept keeps nothing: `IN ()` is not SQL
   if (kept.length === 0) return Prisma.sql`FALSE`
   return Prisma.sql`
     type IN (${Prisma.join(kept)})
-    AND metadata->>'source' IS DISTINCT FROM 'backfill'
     ${from ? Prisma.sql`AND occurred_at >= ${midnightOf(from)}` : Prisma.empty}
     ${to ? Prisma.sql`AND occurred_at < ${midnightAfter(to)}` : Prisma.empty}
     ${actorId ? Prisma.sql`AND actor_id = ${actorId}::uuid` : Prisma.empty}`
