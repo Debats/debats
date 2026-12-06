@@ -33,6 +33,8 @@ import { SITE_URL } from './site'
 
 const BASE_URL = SITE_URL
 
+export const revalidate = 3600
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [
     {
