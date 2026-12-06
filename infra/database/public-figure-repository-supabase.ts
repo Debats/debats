@@ -14,6 +14,7 @@ import {
 } from '../../domain/repositories/public-figure-repository'
 import { fetchAllRows } from './fetch-all-pages'
 import { fetchInChunks } from './in-chunks'
+import { inSearchOrder, namedIds } from './name-search'
 
 function dbError(message: string, error: unknown): DatabaseError {
   const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
@@ -118,16 +119,12 @@ export function createPublicFigureRepository(supabase: SupabaseClient): PublicFi
     searchByName: (query: string, limit = 10) =>
       Effect.tryPromise({
         try: async () => {
-          const { data, error } = await supabase
-            .from('public_figures')
-            .select('*')
-            .ilike('name', `%${query}%`)
-            .is('deleted_at', null)
-            .order('name')
-            .limit(limit)
+          const ids = await namedIds(supabase, 'public_figure', query, limit)
+          if (ids.length === 0) return []
+          const { data, error } = await supabase.from('public_figures').select('*').in('id', ids)
 
           if (error) throw error
-          return data.map(mapRow)
+          return inSearchOrder(ids, data as PublicFigureRow[]).map(mapRow)
         },
         catch: (error) => dbError('Failed to search public figures', error),
       }),

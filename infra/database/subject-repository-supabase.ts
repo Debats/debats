@@ -11,6 +11,7 @@ import {
 import { SubjectIndexEntry } from '../../domain/read-models/subject-index'
 import { Database } from '../../types/database.types'
 import { fetchAllRows } from './fetch-all-pages'
+import { inSearchOrder, namedIds } from './name-search'
 
 function dbError(message: string, error: unknown): DatabaseError {
   const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
@@ -78,20 +79,12 @@ export function createSubjectRepository(supabase: SupabaseClient): SubjectReposi
     searchByTitle: (query: string, limit = 10) =>
       Effect.tryPromise({
         try: async () => {
-          // Every word must appear in the title, in any order, so that
-          // « budget école » finds « Le budget de l'école ».
-          const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-          if (words.length === 0) return []
-
-          let search = supabase.from('subjects').select('*').is('deleted_at', null)
-          for (const word of words) {
-            search = search.ilike('title', `%${word}%`)
-          }
-
-          const { data, error } = await search.order('title').limit(limit)
+          const ids = await namedIds(supabase, 'subject', query, limit)
+          if (ids.length === 0) return []
+          const { data, error } = await supabase.from('subjects').select('*').in('id', ids)
 
           if (error) throw error
-          return data.map(mapRowToEntity)
+          return inSearchOrder(ids, data as SubjectRow[]).map(mapRowToEntity)
         },
         catch: (error) => dbError('Failed to search subjects', error),
       }),

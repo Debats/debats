@@ -12,6 +12,7 @@ import { OrganisationSummary } from '../../domain/read-models/organisation-summa
 import { DatabaseError } from '../../domain/repositories/errors'
 import { OrganisationRepository } from '../../domain/repositories/organisation-repository'
 import { fetchAllRows } from './fetch-all-pages'
+import { inSearchOrder, namedIds } from './name-search'
 
 function dbError(message: string, error: unknown): DatabaseError {
   const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
@@ -140,14 +141,11 @@ export function createOrganisationRepository(supabase: SupabaseClient): Organisa
     searchByName: (query, limit = 10) =>
       Effect.tryPromise({
         try: async () => {
-          // The `or` filter is a PostgREST expression: strip its separators from user input
-          const term = query.replace(/[,()]/g, '')
-          const { data, error } = await live()
-            .or(`name.ilike.%${term}%,acronym.ilike.%${term}%`)
-            .order('name')
-            .limit(limit)
+          const ids = await namedIds(supabase, 'organisation', query, limit)
+          if (ids.length === 0) return []
+          const { data, error } = await live().in('id', ids)
           if (error) throw error
-          return data.map(mapRow)
+          return inSearchOrder(ids, data as OrganisationRow[]).map(mapRow)
         },
         catch: (error) => dbError('Failed to search organisations', error),
       }),

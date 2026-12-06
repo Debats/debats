@@ -5,6 +5,7 @@ import { Argument, ArgumentId, ArgumentSlug, ArgumentTitle } from '../../domain/
 import { ArgumentRef, ArgumentSuggestion, ArgumentSummary } from '../../domain/read-models/argument'
 import { DatabaseError } from '../../domain/repositories/errors'
 import { ArgumentRepository } from '../../domain/repositories/argument-repository'
+import { inSearchOrder, namedIds } from './name-search'
 
 function dbError(message: string, error: unknown): DatabaseError {
   const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
@@ -92,15 +93,15 @@ export function createArgumentRepository(supabase: SupabaseClient): ArgumentRepo
     search: (query, limit = 8) =>
       Effect.tryPromise({
         try: async () => {
+          // At equal match, the search already puts first the argument most mobilised
+          const ids = await namedIds(supabase, 'argument', query, limit)
+          if (ids.length === 0) return []
           const { data, error } = await supabase
             .from('v_argument_summary')
             .select('*')
-            .ilike('title', `%${query.trim()}%`)
-            .order('statements_count', { ascending: false })
-            .order('title')
-            .limit(limit)
+            .in('id', ids)
           if (error) throw error
-          return (data as SummaryRow[]).map(
+          return inSearchOrder(ids, data as SummaryRow[]).map(
             (row): ArgumentSuggestion => ({
               id: row.id,
               title: row.title,
