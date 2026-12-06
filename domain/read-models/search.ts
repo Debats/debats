@@ -112,13 +112,19 @@ export interface SearchGroup {
   hits: SearchHit[]
 }
 
-/** The hits by kind, in the order of the kinds, keeping each kind's order; empty kinds are left out */
+/**
+ * The hits by kind, keeping each kind's order. The search gives its best hits
+ * first: a kind stands where its first hit stands, so the group that holds the
+ * best answer opens the list.
+ */
 export function groupSearchHits(hits: SearchHit[]): SearchGroup[] {
-  return SEARCH_HIT_KINDS.flatMap((kind) => {
-    const ofKind = hits.filter((hit) => hit.kind === kind)
-    return ofKind.length > 0 ? [{ kind, hits: ofKind }] : []
-  })
+  const kinds = Array.from(new Set(hits.map((hit) => hit.kind)))
+  return kinds.map((kind) => ({ kind, hits: hits.filter((hit) => hit.kind === kind) }))
 }
+
+/** The hits one after the other as their groups show them: the order a keyboard walks */
+export const hitsAsShown = (hits: SearchHit[]): SearchHit[] =>
+  groupSearchHits(hits).flatMap((group) => group.hits)
 
 /** A query is at least this long once trimmed; shorter ones search nothing */
 export const MIN_QUERY_LENGTH = 2

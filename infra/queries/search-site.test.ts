@@ -218,4 +218,153 @@ describe.skipIf(!hasDatabase)('search_site', () => {
     const signatureIds = new Set((signatures ?? []).map((s) => s.id))
     expect(hits.filter((hit) => hit.kind === 'statement' && signatureIds.has(hit.id))).toEqual([])
   })
+
+  it('puts first the organisation whose acronym is the query', async () => {
+    const { data: organisations } = await supabase
+      .from('organisations')
+      .select('id, acronym')
+      .is('deleted_at', null)
+      .not('acronym', 'is', null)
+    const known = organisations?.find((o) => /^[A-Z]{2,3}$/.test(o.acronym ?? ''))
+    if (!known?.acronym) throw new Error('No organisation with a short acronym')
+
+    const hits = await Effect.runPromise(searchSite(supabase, known.acronym.toLowerCase(), 1))
+
+    expect(hits.find((hit) => hit.kind === 'organisation')?.id).toBe(known.id)
+  })
+
+  it('finds a word where a word starts, never in the middle of another', async () => {
+    const hits = await Effect.runPromise(searchSite(supabase, 'rn', EVERY))
+    const byTitle = hits.filter((hit) => hit.excerpt === null && hit.detail === null)
+
+    expect(byTitle.filter((hit) => !wordsOf(hit.title).some((w) => w.startsWith('rn')))).toEqual([])
+    for (const hit of hits.filter((h) => h.excerpt !== null))
+      expect(
+        wordsOf(hit.excerpt ?? '').some((w) => w.startsWith('rn')),
+        hit.excerpt ?? '',
+      ).toBe(true)
+  })
+
+  it('finds a subject under its title without its article, before anything else', async () => {
+    const { data: subjects } = await supabase
+      .from('subjects')
+      .select('id, title')
+      .is('deleted_at', null)
+    const withArticle = subjects?.find((s) => /^(La|Le|Les) /.test(s.title))
+    if (!withArticle) throw new Error('No subject whose title opens with an article')
+    const bare = mangled(withArticle.title).replace(/^(la|le|les) /, '')
+
+    const hits = await Effect.runPromise(searchSite(supabase, bare, 5))
+
+    expect(hits[0]).toMatchObject({ kind: 'subject', id: withArticle.id })
+  })
+
+  it('forgives a typo without bringing look-alikes: « ivg » is not « Ivan »', async () => {
+    const typo = await Effect.runPromise(searchSite(supabase, 'melanchon', EVERY))
+    const lookalikes = await Effect.runPromise(searchSite(supabase, 'ivg', EVERY))
+
+    expect(typo.filter((hit) => hit.kind === 'public_figure').map((hit) => hit.title)).toEqual([
+      'Jean-Luc Mélenchon',
+    ])
+    expect(
+      lookalikes.filter((hit) => hit.kind === 'public_figure' && hit.excerpt === null),
+    ).toEqual([])
+  })
+
+  it.each([
+    ['senatrice', 'Sénateur·rice'],
+    ['senateur', 'Sénateur·rice'],
+    ['deputee europeenne', 'Député·e européen·ne'],
+    ['premiere ministre', 'Premier·ère ministre'],
+    ['chercheuse', 'Chercheur·se et universitaire'],
+    ['autrice', 'Intellectuel·le et auteur·rice'],
+    ['prefete', 'Préfet·ète'],
+    ['sportive', 'Sportif·ve'],
+    ['religieuse', 'Responsable religieux·se'],
+    ['cheffe de parti', 'Chef·fe de parti'],
+  ])('finds under « %s » the occupation written « %s »', async (query, name) => {
+    const hits = await Effect.runPromise(searchSite(supabase, query, EVERY))
+
+    expect(hits.filter((hit) => hit.kind === 'occupation').map((hit) => hit.title)).toContain(name)
+  })
+
+  it('shows an occupation once when its family bears the same name', async () => {
+    const hits = await Effect.runPromise(searchSite(supabase, 'journaliste', EVERY))
+    const shown = hits.filter((h) => h.kind === 'occupation').map((h) => `${h.slug} ${h.title}`)
+
+    expect(shown).toEqual(Array.from(new Set(shown)))
+  })
+
+  it('finds a statement under the name of its author and a word of its subject, once per page', async () => {
+    const { data: statement } = await supabase
+      .from('statements')
+      .select('public_figures!inner(name, slug), positions!inner(subjects!inner(title, slug))')
+      .is('deleted_at', null)
+      .is('joint_declaration_id', null)
+      .order('id')
+      .limit(1)
+      .single()
+    if (!statement) throw new Error('No statement of a public figure in the local database')
+    const author = statement.public_figures as unknown as { name: string; slug: string }
+    const subject = (
+      statement.positions as unknown as { subjects: { title: string; slug: string } }
+    ).subjects
+    const subjectWord = wordsOf(subject.title).sort((a, b) => b.length - a.length)[0]
+    const query = `${wordsOf(author.name).at(-1)} ${subjectWord}`
+
+    const crossed = await Effect.runPromise(searchSite(supabase, query, EVERY))
+    const pages = crossed
+      .filter((hit) => hit.kind === 'statement')
+      .map((hit) => (hit.kind === 'statement' ? `${hit.slug}/${hit.subjectSlug}` : ''))
+
+    expect(pages, `statements found under « ${query} »`).toContain(`${author.slug}/${subject.slug}`)
+    expect(pages).toEqual(Array.from(new Set(pages)))
+  })
+
+  it('reads the text of a statement only when a single word is asked', async () => {
+    const hits = await Effect.runPromise(searchSite(supabase, 'melenchon', EVERY))
+
+    for (const hit of hits.filter((h) => h.kind === 'statement'))
+      expect(mangled(hit.excerpt ?? ''), hit.title).toContain('melenchon')
+  })
+
+  it('does not bring every statement of an author under her name alone, however many words it has', async () => {
+    const hits = await Effect.runPromise(searchSite(supabase, 'jean-luc melenchon', EVERY))
+
+    for (const hit of hits.filter((h) => h.kind === 'statement'))
+      expect(mangled(hit.excerpt ?? ''), hit.title).toContain('melenchon')
+  })
+
+  it('ranks the subjects of a theme found by the statements they hold', async () => {
+    const { data: theme } = await supabase
+      .from('themes')
+      .select('name')
+      .order('name')
+      .limit(1)
+      .single()
+    if (!theme) throw new Error('No theme in the local database')
+    const counts = new Map<string, number>()
+    for (let from = 0; ; from += 1000) {
+      const { data: page } = await supabase
+        .from('statements')
+        .select('positions!inner(subject_id, deleted_at)')
+        .is('deleted_at', null)
+        .is('positions.deleted_at', null)
+        .order('id')
+        .range(from, from + 999)
+      for (const row of page ?? []) {
+        const subjectId = (row.positions as unknown as { subject_id: string }).subject_id
+        counts.set(subjectId, (counts.get(subjectId) ?? 0) + 1)
+      }
+      if ((page ?? []).length < 1000) break
+    }
+
+    const hits = await Effect.runPromise(searchSite(supabase, mangled(theme.name), EVERY))
+    const held = hits
+      .filter((hit) => hit.kind === 'subject' && hit.detail !== null && hit.excerpt === null)
+      .map((hit) => counts.get(hit.id) ?? 0)
+
+    expect(held.length).toBeGreaterThan(1)
+    expect(held).toEqual([...held].sort((a, b) => b - a))
+  })
 })

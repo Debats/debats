@@ -21,9 +21,26 @@ describe('markedExcerpt', () => {
   })
 
   it('marks once what two words of the query cover together', () => {
-    expect(markedExcerpt('le nucléaire', 'nucle cleaire')).toEqual([
+    expect(markedExcerpt('le nucléaire', 'nucle nucleaire')).toEqual([
       { text: 'le ', found: false },
       { text: 'nucléaire', found: true },
+    ])
+  })
+
+  it('marks a word where a word starts, as the search finds it, never inside another', () => {
+    expect(markedExcerpt('Le gouvernement et le RN', 'rn')).toEqual([
+      { text: 'Le gouvernement et le ', found: false },
+      { text: 'RN', found: true },
+    ])
+  })
+
+  it('reads the words of a query as the search does, whatever joins them', () => {
+    expect(markedExcerpt('fondé par Jean-Luc Mélenchon', 'jean-luc')).toEqual([
+      { text: 'fondé par ', found: false },
+      { text: 'Jean', found: true },
+      { text: '-', found: false },
+      { text: 'Luc', found: true },
+      { text: ' Mélenchon', found: false },
     ])
   })
 
@@ -41,9 +58,11 @@ describe('markedExcerpt', () => {
   })
 
   it('reads a query as a text, never as a pattern', () => {
-    expect(markedExcerpt('a.b (c)', '(c)')).toEqual([
-      { text: 'a.b ', found: false },
-      { text: '(c)', found: true },
+    expect(markedExcerpt('a.b (cd)', '(c.)')).toEqual([{ text: 'a.b (cd)', found: false }])
+    expect(markedExcerpt('a.b (cd)', '(cd)')).toEqual([
+      { text: 'a.b (', found: false },
+      { text: 'cd', found: true },
+      { text: ')', found: false },
     ])
   })
 })

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { groupSearchHits, parseSearchQuery, SearchHit, searchHitHref, searchHref } from './search'
+import {
+  groupSearchHits,
+  hitsAsShown,
+  parseSearchQuery,
+  SearchHit,
+  searchHitHref,
+  searchHref,
+} from './search'
 
 const hit = (
   kind: Exclude<SearchHit['kind'], 'position' | 'statement'>,
@@ -63,7 +70,7 @@ describe('searchHitHref', () => {
 })
 
 describe('groupSearchHits', () => {
-  it('groups by kind in the fixed order of kinds, keeping the order within a kind', () => {
+  it('groups by kind, the kind of the best hit first, keeping the order within a kind', () => {
     const groups = groupSearchHits([
       hit('occupation', 'o'),
       hit('argument', 'a'),
@@ -74,16 +81,22 @@ describe('groupSearchHits', () => {
     ])
 
     expect(groups.map((g) => [g.kind, g.hits.map((h) => h.title)])).toEqual([
-      ['subject', ['s2', 's1']],
-      ['public_figure', ['f']],
-      ['statement', ['Auteur']],
-      ['argument', ['a']],
       ['occupation', ['o']],
+      ['argument', ['a']],
+      ['subject', ['s2', 's1']],
+      ['statement', ['Auteur']],
+      ['public_figure', ['f']],
     ])
   })
 
   it('is empty without hits', () => {
     expect(groupSearchHits([])).toEqual([])
+  })
+
+  it('lists the hits as the groups show them, for the keyboard to walk them in that order', () => {
+    const shown = hitsAsShown([hit('subject', 's1'), hit('argument', 'a'), hit('subject', 's2')])
+
+    expect(shown.map((h) => h.title)).toEqual(['s1', 's2', 'a'])
   })
 })
 

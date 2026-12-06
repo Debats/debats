@@ -8,6 +8,7 @@ import { usePlausible } from 'next-plausible'
 import { searchEverywhere } from '../../../app/actions/search-site'
 import {
   groupSearchHits,
+  hitsAsShown,
   parseSearchQuery,
   SEARCH_KIND_LABELS,
   SearchHit,
@@ -45,7 +46,8 @@ export default function SiteSearch() {
       }
       debounceRef.current = setTimeout(async () => {
         const found = await searchEverywhere(query)
-        setHits(found)
+        // Kept in the order the menu shows them: the arrows walk the list as it reads
+        setHits(hitsAsShown(found))
         setSearched(query)
         plausible('Recherche', { props: { query, results: found.length } })
       }, DEBOUNCE_MS)

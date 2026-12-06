@@ -46,12 +46,19 @@ function fold(text: string): Folded {
   return { text: foldedText, spans }
 }
 
-/** Every stretch of the folded text one of the words covers, as [start, end[ */
+/** Whether a word starts at this place of the folded text: nothing before it, or no letter nor digit */
+const startsWord = (haystack: string, at: number): boolean =>
+  at === 0 || !/[a-z0-9]/.test(haystack[at - 1])
+
+/**
+ * Every stretch of the folded text one of the words covers, as [start, end[.
+ * As the search does, a word is found where a word starts, never inside another.
+ */
 function coveredStretches(haystack: string, words: string[]): [number, number][] {
   return words.flatMap((word) => {
     const stretches: [number, number][] = []
     for (let at = haystack.indexOf(word); at !== -1; at = haystack.indexOf(word, at + 1))
-      stretches.push([at, at + word.length])
+      if (startsWord(haystack, at)) stretches.push([at, at + word.length])
     return stretches
   })
 }
@@ -74,7 +81,7 @@ function merged(stretches: [number, number][]): [number, number][] {
 export function markedExcerpt(excerpt: string, query: string): ExcerptPart[] {
   const haystack = fold(excerpt)
   const words = fold(query)
-    .text.split(/\s+/)
+    .text.split(/[^a-z0-9]+/)
     .filter((word) => word.length >= MIN_MARKED_LENGTH)
 
   const parts: ExcerptPart[] = []

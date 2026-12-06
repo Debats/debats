@@ -1981,7 +1981,7 @@ export type Database = {
         }[]
       }
       search_site: {
-        Args: { p_per_kind?: number; p_query: string }
+        Args: { p_kinds?: string[]; p_per_kind?: number; p_query: string }
         Returns: {
           author_kind: string
           detail: string
