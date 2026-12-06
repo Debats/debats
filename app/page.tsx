@@ -12,6 +12,8 @@ import OrganisationShelf from './OrganisationShelf'
 import SubjectShelf from './SubjectShelf'
 import styles from './home.module.css'
 
+export const revalidate = 300
+
 export default async function HomePage() {
   // The page names the instant it renders at: the day's subject follows
   const home = await Effect.runPromise(loadHomePage(createAdminSupabaseClient(), new Date()))

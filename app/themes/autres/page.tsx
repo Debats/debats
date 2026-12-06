@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   description: 'Sujets de débat non rattachés à une thématique.',
 }
 
+export const revalidate = 300
+
 export default async function UnthemedSubjectsPage() {
   const supabase = createAdminSupabaseClient()
   const subjectRepo = createSubjectRepository(supabase)

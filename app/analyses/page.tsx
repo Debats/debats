@@ -30,6 +30,8 @@ const CHAPTERS = [
   { anchor: 'site', label: 'Le site' },
 ] as const
 
+export const revalidate = 300
+
 export default async function AnalysesPage() {
   // The page names the instant it renders at: what counts as recent follows
   const analyses = await Effect.runPromise(

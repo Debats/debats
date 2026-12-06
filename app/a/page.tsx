@@ -13,6 +13,8 @@ export const metadata: Metadata = {
     'Les raisonnements mobilisés dans le débat public, et sur quels sujets ils servent : Débats.co cartographie les arguments, pas seulement les camps.',
 }
 
+export const revalidate = 300
+
 export default async function ArgumentsPage() {
   const supabase = createAdminSupabaseClient()
   const summaries = await Effect.runPromise(createArgumentRepository(supabase).findSummaries())
