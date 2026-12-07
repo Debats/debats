@@ -321,6 +321,37 @@ describe.skipIf(!hasDatabase)('search_site', () => {
     expect(pages).toEqual(Array.from(new Set(pages)))
   })
 
+  it('puts what an author said on a subject, both named, before those who only speak of her', async () => {
+    const hits = await Effect.runPromise(searchSite(supabase, 'macron retraite', EVERY))
+    const authors = hits.filter((hit) => hit.kind === 'statement').map((hit) => hit.title)
+    if (!authors.includes('Emmanuel Macron') || authors.every((a) => a === 'Emmanuel Macron'))
+      throw new Error('The local database lacks Macron on pensions, or those who speak of him')
+    const others = authors.findIndex((author) => author !== 'Emmanuel Macron')
+
+    expect(others, 'statements of Macron before any other').toBeGreaterThan(0)
+    expect(authors.slice(others)).not.toContain('Emmanuel Macron')
+  })
+
+  it('forgives a typo in the name of the author crossed with a subject', async () => {
+    const pagesUnder = async (query: string) =>
+      (await Effect.runPromise(searchSite(supabase, query, EVERY))).flatMap((hit) =>
+        hit.kind === 'statement' ? [`${hit.slug}/${hit.subjectSlug}`] : [],
+      )
+    const [exact] = await pagesUnder('retailleau ecriture')
+    if (!exact) throw new Error('No statement of Retailleau on a subject named « écriture »')
+
+    expect((await pagesUnder('retaillo ecriture'))[0]).toBe(exact)
+    // The name alone, misspelt or not, never brings every statement of the author
+    expect(await pagesUnder('bruno retaillo')).toEqual([])
+  })
+
+  it('puts the author named as typed before the one whose name only looks like it', async () => {
+    const hits = await Effect.runPromise(searchSite(supabase, 'rousseau nucleaire', EVERY))
+    const authors = hits.filter((hit) => hit.kind === 'statement').map((hit) => hit.title)
+
+    expect(authors).toEqual(['Sandrine Rousseau', 'Fabien Roussel'])
+  })
+
   it('reads the text of a statement only when a single word is asked', async () => {
     const hits = await Effect.runPromise(searchSite(supabase, 'melenchon', EVERY))
 
