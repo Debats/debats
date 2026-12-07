@@ -30,6 +30,17 @@ describe('Organisation entity', () => {
       }
     })
 
+    it('knows the public bodies, so that a town hall can take a position', () => {
+      expect(parseOrganisationType('institution')).toBe('institution')
+      expect(parseOrganisationType('local_authority')).toBe('local_authority')
+    })
+
+    it('knows the think tanks, the media and the religious organisations', () => {
+      expect(parseOrganisationType('think_tank')).toBe('think_tank')
+      expect(parseOrganisationType('media')).toBe('media')
+      expect(parseOrganisationType('religious_organisation')).toBe('religious_organisation')
+    })
+
     it('returns null for an unknown type', () => {
       expect(parseOrganisationType('cult')).toBeNull()
       expect(parseOrganisationType(undefined)).toBeNull()
@@ -40,6 +51,7 @@ describe('Organisation entity', () => {
     it('lowercases a plain label', () => {
       expect(pluralTypeInSentence('political_party')).toBe('partis politiques')
       expect(pluralTypeInSentence('business_group')).toBe('groupements économiques')
+      expect(pluralTypeInSentence('think_tank')).toBe('think tanks')
     })
 
     it('leaves an acronym its capitals', () => {
@@ -51,6 +63,9 @@ describe('Organisation entity', () => {
     it('names each type in a readable URL', () => {
       expect(ORGANISATION_TYPE_SLUGS.political_party).toBe('partis-politiques')
       expect(ORGANISATION_TYPE_SLUGS.business_group).toBe('groupements-economiques')
+      expect(ORGANISATION_TYPE_SLUGS.local_authority).toBe('collectivites-locales')
+      expect(ORGANISATION_TYPE_SLUGS.media).toBe('medias')
+      expect(ORGANISATION_TYPE_SLUGS.religious_organisation).toBe('organisations-religieuses')
     })
 
     it('reads back the slug of every type', () => {

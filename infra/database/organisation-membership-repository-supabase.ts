@@ -1,4 +1,5 @@
 import { Effect, Option } from 'effect'
+import * as S from 'effect/Schema'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { OrganisationType } from '../../domain/entities/organisation'
 import { MembershipId, OrganisationMembership } from '../../domain/entities/organisation-membership'
@@ -8,6 +9,8 @@ import {
   MembershipWithOrganisation,
   OrganisationMembershipRepository,
 } from '../../domain/repositories/organisation-membership-repository'
+
+const decodeOrganisationType = S.decodeUnknownSync(OrganisationType)
 
 interface MembershipRow {
   id: string
@@ -33,7 +36,7 @@ interface OrganisationJoin {
   name: string
   slug: string
   acronym: string | null
-  organisation_type: OrganisationType
+  organisation_type: string
 }
 
 function mapRow(row: MembershipRow): OrganisationMembership {
@@ -133,7 +136,7 @@ export function createOrganisationMembershipRepository(
                 name: organisation.name,
                 slug: organisation.slug,
                 acronym: organisation.acronym,
-                organisationType: organisation.organisation_type,
+                organisationType: decodeOrganisationType(organisation.organisation_type),
               },
             }
           })

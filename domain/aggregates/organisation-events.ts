@@ -1,5 +1,5 @@
 import * as S from 'effect/Schema'
-import { ORGANISATION_TYPES } from '../entities/organisation'
+import { OrganisationType } from '../entities/organisation'
 import { eventDecoder } from '../events/decode-event'
 
 /**
@@ -11,7 +11,7 @@ const OrganisationContent = S.Struct({
   name: S.String,
   slug: S.String,
   acronym: S.optional(S.String),
-  organisationType: S.Literal(...ORGANISATION_TYPES),
+  organisationType: OrganisationType,
   presentation: S.String,
   wikipediaUrl: S.optional(S.String),
   websiteUrl: S.optional(S.String),

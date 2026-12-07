@@ -57,8 +57,7 @@ describe('parseDraftAuthor', () => {
         data: { presentation: 'Parti politique.', organisationType: 'movement' },
       }),
     ).toEqual({
-      error:
-        'Field author.data.organisationType must be one of: political_party, ngo, union, company, lobby, business_group, association, collective',
+      error: `Field author.data.organisationType must be one of: ${ORGANISATION_TYPES.join(', ')}`,
     })
   })
 })
@@ -207,7 +206,7 @@ describe('parseDraftAffiliations', () => {
       parseDraftAffiliations([
         {
           organisation: 'Fondation iFRAP',
-          organisationData: { presentation: 'x', organisationType: 'think_tank' },
+          organisationData: { presentation: 'x', organisationType: 'foundation' },
         },
       ]),
     ).toEqual({

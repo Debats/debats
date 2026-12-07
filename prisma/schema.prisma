@@ -687,7 +687,7 @@ model organisations {
   name                                                String                          @unique @db.VarChar(150)
   slug                                                String                          @unique @db.VarChar(150)
   acronym                                             String?                         @db.VarChar(30)
-  organisation_type                                   organisation_type
+  organisation_type                                   String
   presentation                                        String
   wikipedia_url                                       String?
   website_url                                         String?
@@ -1175,19 +1175,6 @@ enum one_time_token_type {
   phone_change_token
 
   @@schema("auth")
-}
-
-enum organisation_type {
-  political_party
-  ngo
-  union
-  company
-  lobby
-  business_group
-  association
-  collective
-
-  @@schema("public")
 }
 
 enum statement_type {

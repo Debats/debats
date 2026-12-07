@@ -1035,7 +1035,7 @@ export type Database = {
           id: string
           name: string
           notoriety_sources: string[]
-          organisation_type: Database["public"]["Enums"]["organisation_type"]
+          organisation_type: string
           presentation: string
           slug: string
           updated_at: string
@@ -1051,7 +1051,7 @@ export type Database = {
           id?: string
           name: string
           notoriety_sources?: string[]
-          organisation_type: Database["public"]["Enums"]["organisation_type"]
+          organisation_type: string
           presentation: string
           slug: string
           updated_at?: string
@@ -1067,7 +1067,7 @@ export type Database = {
           id?: string
           name?: string
           notoriety_sources?: string[]
-          organisation_type?: Database["public"]["Enums"]["organisation_type"]
+          organisation_type?: string
           presentation?: string
           slug?: string
           updated_at?: string
@@ -1748,9 +1748,7 @@ export type Database = {
           id: string | null
           members_count: number | null
           name: string | null
-          organisation_type:
-            | Database["public"]["Enums"]["organisation_type"]
-            | null
+          organisation_type: string | null
           presentation: string | null
           slug: string | null
           statements_count: number | null
@@ -1996,15 +1994,6 @@ export type Database = {
       }
     }
     Enums: {
-      organisation_type:
-        | "political_party"
-        | "ngo"
-        | "union"
-        | "company"
-        | "lobby"
-        | "business_group"
-        | "association"
-        | "collective"
       statement_type: "declaration" | "vote" | "program" | "act"
       vote_choice: "pour" | "contre" | "abstention"
     }
@@ -2137,16 +2126,6 @@ export const Constants = {
   },
   public: {
     Enums: {
-      organisation_type: [
-        "political_party",
-        "ngo",
-        "union",
-        "company",
-        "lobby",
-        "business_group",
-        "association",
-        "collective",
-      ],
       statement_type: ["declaration", "vote", "program", "act"],
       vote_choice: ["pour", "contre", "abstention"],
     },

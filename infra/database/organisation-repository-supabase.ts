@@ -1,4 +1,5 @@
 import { Effect, Option } from 'effect'
+import * as S from 'effect/Schema'
 import { SupabaseClient } from '@supabase/supabase-js'
 import {
   Organisation,
@@ -13,12 +14,14 @@ import { OrganisationRepository } from '../../domain/repositories/organisation-r
 import { fetchAllRows } from './fetch-all-pages'
 import { inSearchOrder, namedIds } from './name-search'
 
+const decodeOrganisationType = S.decodeUnknownSync(OrganisationType)
+
 interface OrganisationRow {
   id: string
   name: string
   slug: string
   acronym: string | null
-  organisation_type: OrganisationType
+  organisation_type: string
   presentation: string
   wikipedia_url: string | null
   website_url: string | null
@@ -35,7 +38,7 @@ interface OrganisationSummaryRow {
   name: string
   slug: string
   acronym: string | null
-  organisation_type: OrganisationType
+  organisation_type: string
   presentation: string
   members_count: number | null
   statements_count: number | null
@@ -48,7 +51,7 @@ function mapSummaryRow(row: OrganisationSummaryRow): OrganisationSummary {
     name: row.name,
     slug: row.slug,
     acronym: row.acronym,
-    organisationType: row.organisation_type,
+    organisationType: decodeOrganisationType(row.organisation_type),
     presentation: row.presentation,
     membersCount: row.members_count ?? 0,
     statementsCount: row.statements_count ?? 0,
@@ -62,7 +65,7 @@ function mapRow(row: OrganisationRow): Organisation {
     name: OrganisationName.make(row.name),
     slug: OrganisationSlug.make(row.slug),
     acronym: Option.fromNullable(row.acronym),
-    organisationType: row.organisation_type,
+    organisationType: decodeOrganisationType(row.organisation_type),
     presentation: row.presentation,
     wikipediaUrl: Option.fromNullable(row.wikipedia_url),
     websiteUrl: Option.fromNullable(row.website_url),

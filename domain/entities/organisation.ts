@@ -26,8 +26,14 @@ export const ORGANISATION_TYPES = [
   'business_group',
   'association',
   'collective',
+  'institution',
+  'local_authority',
+  'think_tank',
+  'media',
+  'religious_organisation',
 ] as const
-export type OrganisationType = (typeof ORGANISATION_TYPES)[number]
+export const OrganisationType = S.Literal(...ORGANISATION_TYPES)
+export type OrganisationType = S.Schema.Type<typeof OrganisationType>
 
 export const ORGANISATION_TYPE_LABELS: Record<OrganisationType, string> = {
   political_party: 'Parti politique',
@@ -38,6 +44,11 @@ export const ORGANISATION_TYPE_LABELS: Record<OrganisationType, string> = {
   business_group: 'Groupement économique',
   association: 'Association',
   collective: 'Collectif',
+  institution: 'Institution',
+  local_authority: 'Collectivité locale',
+  think_tank: 'Think tank',
+  media: 'Média',
+  religious_organisation: 'Organisation religieuse',
 }
 
 export const ORGANISATION_TYPE_PLURAL_LABELS: Record<OrganisationType, string> = {
@@ -49,6 +60,11 @@ export const ORGANISATION_TYPE_PLURAL_LABELS: Record<OrganisationType, string> =
   business_group: 'Groupements économiques',
   association: 'Associations',
   collective: 'Collectifs',
+  institution: 'Institutions',
+  local_authority: 'Collectivités locales',
+  think_tank: 'Think tanks',
+  media: 'Médias',
+  religious_organisation: 'Organisations religieuses',
 }
 
 /** The plural label as it reads inside a sentence: an acronym keeps its capitals */
@@ -67,6 +83,11 @@ export const ORGANISATION_TYPE_SLUGS: Record<OrganisationType, string> = {
   business_group: 'groupements-economiques',
   association: 'associations',
   collective: 'collectifs',
+  institution: 'institutions',
+  local_authority: 'collectivites-locales',
+  think_tank: 'think-tanks',
+  media: 'medias',
+  religious_organisation: 'organisations-religieuses',
 }
 
 /** Returns the type this URL slug names, null when no type answers to it. */
@@ -76,8 +97,7 @@ export function parseOrganisationTypeSlug(slug: string): OrganisationType | null
 
 /** Returns the organisation type when the value is a known one, null otherwise. */
 export function parseOrganisationType(value: unknown): OrganisationType | null {
-  const str = String(value ?? '')
-  return ORGANISATION_TYPES.includes(str as OrganisationType) ? (str as OrganisationType) : null
+  return S.is(OrganisationType)(value) ? value : null
 }
 
 export const Organisation = S.Struct({
@@ -85,7 +105,7 @@ export const Organisation = S.Struct({
   name: OrganisationName,
   slug: OrganisationSlug,
   acronym: S.Option(S.String.pipe(S.maxLength(30))),
-  organisationType: S.Literal(...ORGANISATION_TYPES),
+  organisationType: OrganisationType,
   presentation: S.String.pipe(S.minLength(10)),
   wikipediaUrl: S.Option(S.String),
   websiteUrl: S.Option(S.String),
