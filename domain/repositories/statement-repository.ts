@@ -7,10 +7,7 @@ import { StatementAuthorRef } from '../read-models/statement-author'
 import { ArgumentRef } from '../read-models/argument'
 import { FeedEntriesPage, FeedGathering, FeedRanking } from '../read-models/feed-entries'
 import { FeedFilters } from '../read-models/statement-feed'
-
-export class DatabaseError extends Error {
-  readonly _tag = 'DatabaseError'
-}
+import { DatabaseError } from './errors'
 
 /**
  * Statement with related position and subject details

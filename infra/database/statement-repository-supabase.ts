@@ -20,8 +20,8 @@ import {
   publicFigureRef,
   StatementAuthorRef,
 } from '../../domain/read-models/statement-author'
+import { DatabaseError } from '../../domain/repositories/errors'
 import {
-  DatabaseError,
   StatementRepository,
   StatementWithDetails,
   StatementWithAuthor,

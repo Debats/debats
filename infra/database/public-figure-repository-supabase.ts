@@ -8,10 +8,8 @@ import {
   PublicFigureSlug,
 } from '../../domain/entities/public-figure'
 import { PublicFigureActivitySummary } from '../../domain/value-objects/public-figure-activity-summary'
-import {
-  DatabaseError,
-  PublicFigureRepository,
-} from '../../domain/repositories/public-figure-repository'
+import { DatabaseError } from '../../domain/repositories/errors'
+import { PublicFigureRepository } from '../../domain/repositories/public-figure-repository'
 import { fetchAllRows } from './fetch-all-pages'
 import { fetchInChunks } from './in-chunks'
 import { inSearchOrder, namedIds } from './name-search'

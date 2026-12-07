@@ -2,10 +2,7 @@ import { Context, Effect } from 'effect'
 import { PublicFigure } from '../entities/public-figure'
 import { PublicFigureActivitySummary } from '../value-objects/public-figure-activity-summary'
 import { PublicFigureStats } from '../value-objects/public-figure-stats'
-
-export class DatabaseError extends Error {
-  readonly _tag = 'DatabaseError'
-}
+import { DatabaseError } from './errors'
 
 export interface PublicFigureRepository {
   findAll(): Effect.Effect<PublicFigure[], DatabaseError>
