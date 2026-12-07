@@ -122,17 +122,45 @@ describe('organisationsOfTypeHref', () => {
 })
 
 describe('groupOrganisationsByType', () => {
-  it('keeps the order of the types and drops the empty groups', () => {
+  it('opens on the most populated type and drops the empty ones', () => {
     const groups = groupOrganisationsByType(
       [
-        summary('Syndicat', { organisationType: 'union', statementsCount: 1 }),
-        summary('Parti', { organisationType: 'political_party', statementsCount: 1 }),
+        summary('Parti', { organisationType: 'political_party' }),
+        summary('Syndicat A', { organisationType: 'union' }),
+        summary('Syndicat B', { organisationType: 'union' }),
+      ],
+      ORGANISATIONS_PER_GROUP,
+    )
+
+    expect(groups.map((group) => group.type)).toEqual(['union', 'political_party'])
+    expect(groups.map((group) => group.label)).toEqual(['Syndicats', 'Partis politiques'])
+  })
+
+  it('counts every organisation of a type, not only those shown, to rank it', () => {
+    const groups = groupOrganisationsByType(
+      [
+        summary('Parti A', { organisationType: 'political_party' }),
+        summary('Parti B', { organisationType: 'political_party' }),
+        summary('Parti C', { organisationType: 'political_party' }),
+        summary('Syndicat A', { organisationType: 'union' }),
+        summary('Syndicat B', { organisationType: 'union' }),
+      ],
+      1,
+    )
+
+    expect(groups.map((group) => group.type)).toEqual(['political_party', 'union'])
+  })
+
+  it('keeps the order of the types between two types as populated', () => {
+    const groups = groupOrganisationsByType(
+      [
+        summary('Syndicat', { organisationType: 'union' }),
+        summary('Parti', { organisationType: 'political_party' }),
       ],
       ORGANISATIONS_PER_GROUP,
     )
 
     expect(groups.map((group) => group.type)).toEqual(['political_party', 'union'])
-    expect(groups.map((group) => group.label)).toEqual(['Partis politiques', 'Syndicats'])
   })
 
   it('names the whole group as it reads in the link to it', () => {

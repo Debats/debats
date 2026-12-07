@@ -74,8 +74,8 @@ export const organisationsOfType = (
   orderByEngagement(organisations.filter((o) => o.organisationType === type))
 
 /**
- * The organisations grouped by type, in the order of the types, with no empty group,
- * each group showing its most engaged ones and counting the rest
+ * The organisations grouped by type, from the most populated type to the least, with no
+ * empty group, each group showing its most engaged ones and counting the rest
  */
 export const groupOrganisationsByType = (
   organisations: OrganisationSummary[],
@@ -91,4 +91,6 @@ export const groupOrganisationsByType = (
       total: ofType.length,
       href: organisationsOfTypeHref(type),
     }
-  }).filter((group) => group.total > 0)
+  })
+    .filter((group) => group.total > 0)
+    .sort((a, b) => b.total - a.total)
