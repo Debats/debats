@@ -1,10 +1,9 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { JudgedPair } from '../../domain/read-models/position-judgements'
 import { DatabaseError } from '../../domain/repositories/errors'
-import { Database } from '../../types/database.types'
 import { databaseError } from '../database/database-error'
+import { Database } from '../../types/database.types'
 import { fetchAllRows } from '../database/fetch-all-pages'
 
 /**
@@ -30,7 +29,8 @@ export function findAllJudgedPairs(
         compatible: row.compatible,
       }))
     },
-    catch: (error) => databaseError('Failed to read what was judged of the positions', error),
+    catch: (error) =>
+      databaseError('Failed to read what was judged of the positions of the whole site', error),
   })
 }
 
@@ -60,11 +60,7 @@ export function findJudgedPairs(
         compatible: row.compatible,
       }))
     },
-    catch: (error) => {
-      Sentry.captureException(error)
-      return new DatabaseError(
-        `Failed to read what was judged of the positions: ${error instanceof Error ? error.message : JSON.stringify(error)}`,
-      )
-    },
+    catch: (error) =>
+      databaseError('Failed to read what was judged of the positions of these subjects', error),
   })
 }

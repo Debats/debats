@@ -1,4 +1,3 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import {
@@ -10,6 +9,7 @@ import { ArgumentRef } from '../../domain/read-models/argument'
 import { JointDeclarationRef } from '../../domain/entities/joint-declaration'
 import { parseStatementType, StatementAuthorKind } from '../../domain/entities/statement'
 import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from '../database/database-error'
 
 interface LatestStatementRow {
   id: string
@@ -73,10 +73,7 @@ export function getSubjectPositionsSummary(
         latestStatement: toLatestStatement((row.latest_statement as LatestStatementRow) ?? null),
       }))
     },
-    catch: (error) => {
-      const msg = `Failed to fetch subject positions summary: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-      Sentry.captureException(error, { extra: { subjectId, authorKind } })
-      return new DatabaseError(msg)
-    },
+    catch: (error) =>
+      databaseError('Failed to fetch subject positions summary', error, { subjectId, authorKind }),
   })
 }

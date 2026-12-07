@@ -1,4 +1,3 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../../types/database.types'
@@ -9,15 +8,9 @@ import {
   JointDeclarationTitle,
 } from '../../domain/entities/joint-declaration'
 import { organisationAuthor, publicFigureAuthor } from '../../domain/entities/statement'
-import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from './database-error'
 import { JointDeclarationRepository } from '../../domain/repositories/joint-declaration-repository'
 import { sameSource, sourceKey } from '../../domain/value-objects/source-address'
-
-function dbError(message: string, error: unknown): DatabaseError {
-  const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-  Sentry.captureException(error, { extra: { message } })
-  return new DatabaseError(msg)
-}
 
 export type JointDeclarationRow = Database['public']['Tables']['joint_declarations']['Row']
 
@@ -58,7 +51,7 @@ export function createJointDeclarationRepository(
         if (error) throw error
         return Array.from(new Set(data.map((row) => row.joint_declaration_id)))
       },
-      catch: (error) => dbError(`Failed to fetch joint declarations by ${column}`, error),
+      catch: (error) => databaseError(`Failed to fetch joint declarations by ${column}`, error),
     })
 
   return {
@@ -73,7 +66,7 @@ export function createJointDeclarationRepository(
           if (error) throw error
           return data.map(mapJointDeclarationRow)
         },
-        catch: (error) => dbError('Failed to fetch joint declarations', error),
+        catch: (error) => databaseError('Failed to fetch joint declarations', error),
       }),
 
     findBySlug: (slug) =>
@@ -88,7 +81,7 @@ export function createJointDeclarationRepository(
           if (error) throw error
           return data ? mapJointDeclarationRow(data) : null
         },
-        catch: (error) => dbError('Failed to fetch joint declaration by slug', error),
+        catch: (error) => databaseError('Failed to fetch joint declaration by slug', error),
       }),
 
     /*
@@ -111,7 +104,7 @@ export function createJointDeclarationRepository(
           const same = data.find((row) => sameSource(row.source_url, sourceUrl))
           return same ? mapJointDeclarationRow(same) : null
         },
-        catch: (error) => dbError('Failed to fetch joint declaration by source', error),
+        catch: (error) => databaseError('Failed to fetch joint declaration by source', error),
       }),
 
     findHeld: (declarationId) =>
@@ -146,7 +139,7 @@ export function createJointDeclarationRepository(
             ),
           }
         },
-        catch: (error) => dbError('Failed to fetch what a joint declaration holds', error),
+        catch: (error) => databaseError('Failed to fetch what a joint declaration holds', error),
       }),
 
     findIdsByPositionId: (positionId) => idsWhere('position_id', positionId),
@@ -165,7 +158,7 @@ export function createJointDeclarationRepository(
           if (error) throw error
           return data.map(mapJointDeclarationRow)
         },
-        catch: (error) => dbError('Failed to search joint declarations', error),
+        catch: (error) => databaseError('Failed to search joint declarations', error),
       }),
   }
 }

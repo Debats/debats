@@ -1,10 +1,10 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect, Option } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { quoteOf } from '../../domain/entities/statement'
 import { FigureIndexEntry } from '../../domain/read-models/figure-index'
 import { FigureSpotlight, figureSpotlight } from '../../domain/read-models/figure-spotlight'
 import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from '../database/database-error'
 import { fetchAllRows } from '../database/fetch-all-pages'
 import { createStatementRepository } from '../database/statement-repository-supabase'
 
@@ -56,12 +56,6 @@ export function toFigureIndexEntry(row: FigureIndexRow): FigureIndexEntry {
   }
 }
 
-function dbError(message: string, error: unknown): DatabaseError {
-  const detail = error instanceof Error ? error.message : JSON.stringify(error)
-  Sentry.captureException(error, { extra: { message } })
-  return new DatabaseError(`${message}: ${detail}`)
-}
-
 /** Every living figure with her activity, occupations and affiliations: the whole index in one read */
 export function loadFigureIndex(
   supabase: SupabaseClient,
@@ -77,7 +71,7 @@ export function loadFigureIndex(
       )
       return rows.map(toFigureIndexEntry)
     },
-    catch: (error) => dbError('Failed to fetch the figures index', error),
+    catch: (error) => databaseError('Failed to fetch the figures index', error),
   })
 }
 
@@ -92,7 +86,7 @@ const findIndexEntryBySlug = (
       const [row] = data as FigureIndexRow[]
       return row ? toFigureIndexEntry(row) : null
     },
-    catch: (error) => dbError('Failed to fetch a figure of the index', error),
+    catch: (error) => databaseError('Failed to fetch a figure of the index', error),
   })
 
 /** One figure put forward on the index, with her latest statements; null when the slug names nobody */

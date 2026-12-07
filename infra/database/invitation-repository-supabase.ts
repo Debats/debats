@@ -1,4 +1,3 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import {
@@ -9,14 +8,8 @@ import {
   InvitationStatus,
 } from '../../domain/entities/invitation'
 import { InvitationRepository } from '../../domain/repositories/invitation-repository'
-import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from './database-error'
 import { Database } from '../../types/database.types'
-
-function dbError(message: string, error: unknown): DatabaseError {
-  const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-  Sentry.captureException(error, { extra: { message } })
-  return new DatabaseError(msg)
-}
 
 type InvitationRow = Database['public']['Tables']['invitations']['Row']
 
@@ -46,7 +39,7 @@ export function createInvitationRepository(supabase: SupabaseClient): Invitation
           if (error) throw error
           return data ? mapRowToEntity(data) : null
         },
-        catch: (error) => dbError('Failed to find invitation by id', error),
+        catch: (error) => databaseError('Failed to find invitation by id', error),
       }),
 
     findPendingByEmail: (email: string) =>
@@ -65,7 +58,7 @@ export function createInvitationRepository(supabase: SupabaseClient): Invitation
           }
           return mapRowToEntity(data)
         },
-        catch: (error) => dbError('Failed to find pending invitation by email', error),
+        catch: (error) => databaseError('Failed to find pending invitation by email', error),
       }),
 
     findPendingByInviter: (inviterId: string) =>
@@ -81,7 +74,7 @@ export function createInvitationRepository(supabase: SupabaseClient): Invitation
           if (error) throw error
           return data.map(mapRowToEntity)
         },
-        catch: (error) => dbError('Failed to find pending invitations by inviter', error),
+        catch: (error) => databaseError('Failed to find pending invitations by inviter', error),
       }),
   }
 }

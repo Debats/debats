@@ -1,4 +1,3 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import {
@@ -7,14 +6,8 @@ import {
   OccupationFamilyName,
   OccupationFamilySlug,
 } from '../../domain/entities/occupation-family'
-import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from './database-error'
 import { OccupationFamilyRepository } from '../../domain/repositories/occupation-family-repository'
-
-function dbError(message: string, error: unknown): DatabaseError {
-  const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-  Sentry.captureException(error, { extra: { message } })
-  return new DatabaseError(msg)
-}
 
 interface FamilyRow {
   id: string
@@ -54,7 +47,7 @@ export function createOccupationFamilyRepository(
         if (error) throw error
         return data ? mapRow(data) : null
       },
-      catch: (error) => dbError(message, error),
+      catch: (error) => databaseError(message, error),
     })
 
   return {
@@ -65,7 +58,7 @@ export function createOccupationFamilyRepository(
           if (error) throw error
           return data.map(mapRow)
         },
-        catch: (error) => dbError('Failed to fetch occupation families', error),
+        catch: (error) => databaseError('Failed to fetch occupation families', error),
       }),
 
     findBySlug: (slug) =>

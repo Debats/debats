@@ -1,17 +1,10 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { Argument, ArgumentId, ArgumentSlug, ArgumentTitle } from '../../domain/entities/argument'
 import { ArgumentRef, ArgumentSuggestion, ArgumentSummary } from '../../domain/read-models/argument'
-import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from './database-error'
 import { ArgumentRepository } from '../../domain/repositories/argument-repository'
 import { inSearchOrder, namedIds } from './name-search'
-
-function dbError(message: string, error: unknown): DatabaseError {
-  const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-  Sentry.captureException(error, { extra: { message } })
-  return new DatabaseError(msg)
-}
 
 interface ArgumentRow {
   id: string
@@ -68,7 +61,7 @@ export function createArgumentRepository(supabase: SupabaseClient): ArgumentRepo
         if (error) throw error
         return data ? mapRow(data) : null
       },
-      catch: (error) => dbError(message, error),
+      catch: (error) => databaseError(message, error),
     })
 
   return {
@@ -87,7 +80,7 @@ export function createArgumentRepository(supabase: SupabaseClient): ArgumentRepo
           if (error) throw error
           return data.map(mapRow)
         },
-        catch: (error) => dbError('Failed to fetch arguments by ids', error),
+        catch: (error) => databaseError('Failed to fetch arguments by ids', error),
       }),
 
     search: (query, limit = 8) =>
@@ -110,7 +103,7 @@ export function createArgumentRepository(supabase: SupabaseClient): ArgumentRepo
             }),
           )
         },
-        catch: (error) => dbError('Failed to search arguments', error),
+        catch: (error) => databaseError('Failed to search arguments', error),
       }),
 
     findSummaries: () =>
@@ -124,7 +117,7 @@ export function createArgumentRepository(supabase: SupabaseClient): ArgumentRepo
           if (error) throw error
           return (data as SummaryRow[]).map(mapSummary)
         },
-        catch: (error) => dbError('Failed to fetch argument summaries', error),
+        catch: (error) => databaseError('Failed to fetch argument summaries', error),
       }),
 
     findRefsByStatementId: (statementId) =>
@@ -146,7 +139,7 @@ export function createArgumentRepository(supabase: SupabaseClient): ArgumentRepo
             )
             .sort((a, b) => a.title.localeCompare(b.title, 'fr'))
         },
-        catch: (error) => dbError('Failed to fetch statement arguments', error),
+        catch: (error) => databaseError('Failed to fetch statement arguments', error),
       }),
   }
 }

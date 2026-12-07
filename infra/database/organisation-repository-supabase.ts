@@ -1,4 +1,3 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect, Option } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import {
@@ -9,16 +8,10 @@ import {
   OrganisationType,
 } from '../../domain/entities/organisation'
 import { OrganisationSummary } from '../../domain/read-models/organisation-summary'
-import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from './database-error'
 import { OrganisationRepository } from '../../domain/repositories/organisation-repository'
 import { fetchAllRows } from './fetch-all-pages'
 import { inSearchOrder, namedIds } from './name-search'
-
-function dbError(message: string, error: unknown): DatabaseError {
-  const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-  Sentry.captureException(error, { extra: { message } })
-  return new DatabaseError(msg)
-}
 
 interface OrganisationRow {
   id: string
@@ -99,7 +92,7 @@ export function createOrganisationRepository(supabase: SupabaseClient): Organisa
         return rows.map(mapSummaryRow)
       },
       catch: (error) =>
-        dbError(
+        databaseError(
           type
             ? `Failed to fetch organisation summaries of type ${type}`
             : 'Failed to fetch organisation summaries',
@@ -114,7 +107,7 @@ export function createOrganisationRepository(supabase: SupabaseClient): Organisa
         if (error) throw error
         return data ? mapRow(data) : null
       },
-      catch: (error) => dbError(message, error),
+      catch: (error) => databaseError(message, error),
     })
 
   return {
@@ -131,7 +124,7 @@ export function createOrganisationRepository(supabase: SupabaseClient): Organisa
           )
           return rows.map(mapRow)
         },
-        catch: (error) => dbError('Failed to fetch organisations', error),
+        catch: (error) => databaseError('Failed to fetch organisations', error),
       }),
 
     findBySlug: (slug) => findOne('slug', slug, 'Failed to fetch organisation by slug'),
@@ -147,7 +140,7 @@ export function createOrganisationRepository(supabase: SupabaseClient): Organisa
           if (error) throw error
           return inSearchOrder(ids, data as OrganisationRow[]).map(mapRow)
         },
-        catch: (error) => dbError('Failed to search organisations', error),
+        catch: (error) => databaseError('Failed to search organisations', error),
       }),
 
     findSummaries: () => fetchSummaries(),
@@ -166,7 +159,7 @@ export function createOrganisationRepository(supabase: SupabaseClient): Organisa
           if (!data) return null
           return mapSummaryRow(data)
         },
-        catch: (error) => dbError('Failed to fetch organisation summary', error),
+        catch: (error) => databaseError('Failed to fetch organisation summary', error),
       }),
   }
 }

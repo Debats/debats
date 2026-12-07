@@ -1,4 +1,3 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect, Option, pipe } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../../types/database.types'
@@ -20,21 +19,15 @@ import {
   publicFigureRef,
   StatementAuthorRef,
 } from '../../domain/read-models/statement-author'
-import { DatabaseError } from '../../domain/repositories/errors'
 import {
   StatementRepository,
   StatementWithDetails,
   StatementWithAuthor,
   StatementWithAuthorAndSubject,
 } from '../../domain/repositories/statement-repository'
+import { databaseError } from './database-error'
 import { toStatementContent } from './statement-content-columns'
 import { mapRowToEntity as mapSubjectRow, SubjectRow } from './subject-repository-supabase'
-
-function dbError(message: string, error: unknown): DatabaseError {
-  const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-  Sentry.captureException(error, { extra: { message } })
-  return new DatabaseError(msg)
-}
 
 type StatementRow = Database['public']['Tables']['statements']['Row']
 type PositionRow = Database['public']['Tables']['positions']['Row']
@@ -313,7 +306,7 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
 
           return mapStatementRow(data)
         },
-        catch: (error) => dbError('Failed to fetch statement', error),
+        catch: (error) => databaseError('Failed to fetch statement', error),
       }),
 
     findByPublicFigureId: (publicFigureId: string) =>
@@ -328,7 +321,7 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
           if (error) throw error
           return data.map(mapStatementRow)
         },
-        catch: (error) => dbError('Failed to fetch statements', error),
+        catch: (error) => databaseError('Failed to fetch statements of the public figure', error),
       }),
 
     findByPositionId: (positionId: string) =>
@@ -343,7 +336,7 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
           if (error) throw error
           return data.map(mapStatementRow)
         },
-        catch: (error) => dbError('Failed to fetch statements', error),
+        catch: (error) => databaseError('Failed to fetch statements of the position', error),
       }),
 
     findByPositionIdWithAuthors: (positionId: string) =>
@@ -359,7 +352,8 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
           if (error) throw error
           return (data as unknown as StatementWithAuthorRow[]).map(mapStatementWithAuthorRow)
         },
-        catch: (error) => dbError('Failed to fetch statements with authors for position', error),
+        catch: (error) =>
+          databaseError('Failed to fetch statements with authors for position', error),
       }),
 
     findToReview: (viewerId: string | null, page: { limit: number; offset: number }) =>
@@ -383,7 +377,7 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
             total: Number(queued[0].total),
           }
         },
-        catch: (error) => dbError('Failed to fetch the statements to review', error),
+        catch: (error) => databaseError('Failed to fetch the statements to review', error),
       }),
 
     findLatestQuotedByPositionId: (positionId: string) =>
@@ -405,7 +399,7 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
           return row ? mapStatementWithAuthorRow(row) : null
         },
         catch: (error) =>
-          dbError('Failed to fetch the latest quoted statement of a position', error),
+          databaseError('Failed to fetch the latest quoted statement of a position', error),
       }),
 
     findByPublicFigureWithDetails: (publicFigureId: string) =>
@@ -420,7 +414,7 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
           if (error) throw error
           return data.map(mapStatementWithDetailsRow)
         },
-        catch: (error) => dbError('Failed to fetch statements with details', error),
+        catch: (error) => databaseError('Failed to fetch statements with details', error),
       }),
 
     findByOrganisationWithDetails: (organisationId: string) =>
@@ -435,7 +429,7 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
           if (error) throw error
           return data.map(mapStatementWithDetailsRow)
         },
-        catch: (error) => dbError('Failed to fetch organisation statements', error),
+        catch: (error) => databaseError('Failed to fetch organisation statements', error),
       }),
 
     findByPublicFigureAndSubject: (publicFigureId: string, subjectId: string) =>
@@ -451,7 +445,7 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
           if (error) throw error
           return data.map(mapStatementWithDetailsRow)
         },
-        catch: (error) => dbError('Failed to fetch statements for figure and subject', error),
+        catch: (error) => databaseError('Failed to fetch statements for figure and subject', error),
       }),
 
     findByOrganisationAndSubject: (organisationId: string, subjectId: string) =>
@@ -467,7 +461,8 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
           if (error) throw error
           return data.map(mapStatementWithDetailsRow)
         },
-        catch: (error) => dbError('Failed to fetch statements for organisation and subject', error),
+        catch: (error) =>
+          databaseError('Failed to fetch statements for organisation and subject', error),
       }),
 
     findByAuthorAndSubjectIds: (author, subjectIds) =>
@@ -485,7 +480,8 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
           if (error) throw error
           return data.map(mapStatementWithDetailsRow)
         },
-        catch: (error) => dbError('Failed to fetch statements for author and subjects', error),
+        catch: (error) =>
+          databaseError('Failed to fetch statements for author and subjects', error),
       }),
 
     findByArgumentWithAuthors: (argumentId: string) =>
@@ -503,7 +499,7 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
             mapStatementWithAuthorAndSubjectRow,
           )
         },
-        catch: (error) => dbError('Failed to fetch statements mobilising an argument', error),
+        catch: (error) => databaseError('Failed to fetch statements mobilising an argument', error),
       }),
 
     findBySubjectWithAuthors: (subjectId: string) =>
@@ -518,7 +514,7 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
           if (error) throw error
           return (data as unknown as StatementWithAuthorRow[]).map(mapStatementWithAuthorRow)
         },
-        catch: (error) => dbError('Failed to fetch statements with authors', error),
+        catch: (error) => databaseError('Failed to fetch statements with authors', error),
       }),
 
     findBySubjectIdsWithAuthors: (subjectIds: string[]) =>
@@ -535,7 +531,8 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
               if (error) throw error
               return (data as unknown as StatementWithAuthorRow[]).map(mapStatementWithAuthorRow)
             },
-            catch: (error) => dbError('Failed to fetch the statements of several subjects', error),
+            catch: (error) =>
+              databaseError('Failed to fetch the statements of several subjects', error),
           }),
 
     findIdsBySubjectId: (subjectId: string) =>
@@ -550,7 +547,7 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
           if (error) throw error
           return data.map((row) => row.id)
         },
-        catch: (error) => dbError('Failed to fetch the statement ids of a subject', error),
+        catch: (error) => databaseError('Failed to fetch the statement ids of a subject', error),
       }),
 
     findFeed: (filters, ranking, gathering, page) =>
@@ -586,7 +583,7 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
               gathered: Number(data[0]?.statements ?? 0),
             }
           },
-          catch: (error) => dbError('Failed to fetch the statements feed', error),
+          catch: (error) => databaseError('Failed to fetch the statements feed', error),
         }),
         Effect.flatMap(({ listed, statements, total, gathered }) =>
           Effect.map(
@@ -619,7 +616,7 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
           if (error) throw error
           return data?.id ?? null
         },
-        catch: (error) => dbError('Failed to fetch the statement of a signature', error),
+        catch: (error) => databaseError('Failed to fetch the statement of a signature', error),
       }),
 
     findSignatureIds: (jointDeclarationId, author) =>
@@ -635,7 +632,7 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
           if (error) throw error
           return data.map((row) => row.id)
         },
-        catch: (error) => dbError('Failed to fetch the statements of a signature', error),
+        catch: (error) => databaseError('Failed to fetch the statements of a signature', error),
       }),
 
     findStatedSpanBySubjectId: (subjectId: string) =>
@@ -657,7 +654,7 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
             ? { from: new Date(first.data.stated_at), to: new Date(last.data.stated_at) }
             : null
         },
-        catch: (error) => dbError('Failed to fetch the stated span of a subject', error),
+        catch: (error) => databaseError('Failed to fetch the stated span of a subject', error),
       }),
 
     findIdsByArgumentId: (argumentId: string) =>
@@ -672,7 +669,7 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
           if (error) throw error
           return data.map((row) => row.statement_id)
         },
-        catch: (error) => dbError('Failed to fetch the statement ids of an argument', error),
+        catch: (error) => databaseError('Failed to fetch the statement ids of an argument', error),
       }),
 
     findLatest: (limit: number, subjectId: string) =>
@@ -690,7 +687,7 @@ export function createStatementRepository(supabase: SupabaseClient<Database>): S
           if (error) throw error
           return (data as unknown as LatestStatementRow[]).map(mapLatestStatementRow)
         },
-        catch: (error) => dbError('Failed to fetch latest statements', error),
+        catch: (error) => databaseError('Failed to fetch latest statements', error),
       }),
   }
 }

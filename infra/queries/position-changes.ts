@@ -1,9 +1,9 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { Database } from '../../types/database.types'
 import { StatedPosition } from '../../domain/read-models/position-changes'
 import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from '../database/database-error'
 
 type Client = SupabaseClient<Database>
 type MovedRow = Database['public']['Functions']['get_moved_statements']['Returns'][number]
@@ -30,10 +30,6 @@ export function loadMovedStatements(
       if (error) throw error
       return data.map(toStatedPosition)
     },
-    catch: (error) => {
-      Sentry.captureException(error)
-      const detail = error instanceof Error ? error.message : JSON.stringify(error)
-      return new DatabaseError(`Failed to read the statements of figures who moved: ${detail}`)
-    },
+    catch: (error) => databaseError('Failed to read the statements of figures who moved', error),
   })
 }

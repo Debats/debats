@@ -1,9 +1,9 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { ArgumentPositionCount, SubjectArgumentSummary } from '../../domain/read-models/argument'
 import { StatementAuthorRef } from '../../domain/read-models/statement-author'
 import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from '../database/database-error'
 
 /** The arguments of a subject with their usage, most mobilised first */
 export function getSubjectArgumentsSummary(
@@ -31,10 +31,7 @@ export function getSubjectArgumentsSummary(
         authors: (row.authors as StatementAuthorRef[]) ?? [],
       }))
     },
-    catch: (error) => {
-      const msg = `Failed to fetch subject arguments summary: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-      Sentry.captureException(error, { extra: { subjectId } })
-      return new DatabaseError(msg)
-    },
+    catch: (error) =>
+      databaseError('Failed to fetch subject arguments summary', error, { subjectId }),
   })
 }

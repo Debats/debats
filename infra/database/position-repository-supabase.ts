@@ -1,15 +1,8 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { Position, PositionId, PositionSlug, PositionTitle } from '../../domain/entities/position'
-import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from './database-error'
 import { PositionRepository } from '../../domain/repositories/position-repository'
-
-function dbError(message: string, error: unknown): DatabaseError {
-  const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-  Sentry.captureException(error, { extra: { message } })
-  return new DatabaseError(msg)
-}
 
 function mapRow(data: Record<string, unknown>): Position {
   return Position.make({
@@ -43,7 +36,7 @@ export function createPositionRepository(supabase: SupabaseClient): PositionRepo
 
           return mapRow(data)
         },
-        catch: (error) => dbError('Failed to fetch position', error),
+        catch: (error) => databaseError('Failed to fetch position', error),
       }),
 
     findBySubjectAndSlug: (subjectId: string, slug: string) =>
@@ -62,7 +55,7 @@ export function createPositionRepository(supabase: SupabaseClient): PositionRepo
 
           return mapRow(data)
         },
-        catch: (error) => dbError('Failed to fetch position by slug', error),
+        catch: (error) => databaseError('Failed to fetch position by slug', error),
       }),
 
     findBySubjectId: (subjectId: string) =>
@@ -78,7 +71,7 @@ export function createPositionRepository(supabase: SupabaseClient): PositionRepo
           if (error) throw error
           return data.map(mapRow)
         },
-        catch: (error) => dbError('Failed to fetch positions', error),
+        catch: (error) => databaseError('Failed to fetch positions', error),
       }),
   }
 }

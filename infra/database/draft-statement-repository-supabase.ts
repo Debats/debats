@@ -1,4 +1,3 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import {
@@ -10,7 +9,7 @@ import {
   draftOrganisationAuthor,
   draftPublicFigureAuthor,
 } from '../../domain/entities/draft-statement'
-import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from './database-error'
 import {
   fromStatementContent,
   StatementContentColumns,
@@ -37,12 +36,6 @@ const GROUPING_COLUMNS: Record<DraftGrouping, GroupingColumn> = {
   subject: 'subject_title',
   public_figure: 'public_figure_name',
   organisation: 'organisation_name',
-}
-
-function dbError(message: string, error: unknown): DatabaseError {
-  const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-  Sentry.captureException(error, { extra: { message } })
-  return new DatabaseError(msg)
 }
 
 /** Exactly one of the two author columns is set, enforced by a check constraint. */
@@ -134,7 +127,7 @@ export function createDraftStatementRepository(supabase: SupabaseClient): DraftS
           if (error) throw error
           return data.map((row) => row.id as string)
         },
-        catch: (error) => dbError('Failed to create drafts', error),
+        catch: (error) => databaseError('Failed to create drafts', error),
       }),
 
     findByStatus: (status: DraftStatement['status']) =>
@@ -150,7 +143,7 @@ export function createDraftStatementRepository(supabase: SupabaseClient): DraftS
           if (error) throw error
           return data.map(mapRow)
         },
-        catch: (error) => dbError(`Failed to fetch ${status} drafts`, error),
+        catch: (error) => databaseError(`Failed to fetch ${status} drafts`, error),
       }),
 
     findPendingInGroup: (grouping: DraftGrouping, label: string) =>
@@ -166,7 +159,7 @@ export function createDraftStatementRepository(supabase: SupabaseClient): DraftS
           if (error) throw error
           return data.map(mapRow)
         },
-        catch: (error) => dbError(`Failed to fetch pending drafts by ${grouping}`, error),
+        catch: (error) => databaseError(`Failed to fetch pending drafts by ${grouping}`, error),
       }),
 
     countPendingGroups: (grouping: DraftGrouping) =>
@@ -185,7 +178,7 @@ export function createDraftStatementRepository(supabase: SupabaseClient): DraftS
           )
           return draftGroupsOf(rows.flatMap((row) => row[column] ?? []))
         },
-        catch: (error) => dbError(`Failed to count pending drafts by ${grouping}`, error),
+        catch: (error) => databaseError(`Failed to count pending drafts by ${grouping}`, error),
       }),
 
     findById: (id: string) =>
@@ -200,7 +193,7 @@ export function createDraftStatementRepository(supabase: SupabaseClient): DraftS
           if (error) throw error
           return data ? mapRow(data) : null
         },
-        catch: (error) => dbError('Failed to fetch draft', error),
+        catch: (error) => databaseError('Failed to fetch draft', error),
       }),
 
     findAdoptableBySubjects: (subjectTitles: string[]) =>
@@ -217,7 +210,7 @@ export function createDraftStatementRepository(supabase: SupabaseClient): DraftS
           if (error) throw error
           return data.map(mapRow)
         },
-        catch: (error) => dbError('Failed to fetch adoptable drafts', error),
+        catch: (error) => databaseError('Failed to fetch adoptable drafts', error),
       }),
 
     findByIds: (ids: string[]) =>
@@ -232,7 +225,7 @@ export function createDraftStatementRepository(supabase: SupabaseClient): DraftS
           if (error) throw error
           return data.map(mapRow)
         },
-        catch: (error) => dbError('Failed to fetch drafts by id', error),
+        catch: (error) => databaseError('Failed to fetch drafts by id', error),
       }),
 
     assignChantier: (draftIds: string[], chantierId: string) =>
@@ -245,7 +238,7 @@ export function createDraftStatementRepository(supabase: SupabaseClient): DraftS
             .in('id', draftIds)
           if (error) throw error
         },
-        catch: (error) => dbError('Failed to assign drafts to chantier', error),
+        catch: (error) => databaseError('Failed to assign drafts to chantier', error),
       }),
 
     findByChantier: (chantierId: string) =>
@@ -260,7 +253,7 @@ export function createDraftStatementRepository(supabase: SupabaseClient): DraftS
           if (error) throw error
           return data.map(mapRow)
         },
-        catch: (error) => dbError('Failed to fetch the drafts of a chantier', error),
+        catch: (error) => databaseError('Failed to fetch the drafts of a chantier', error),
       }),
 
     update: (
@@ -299,7 +292,7 @@ export function createDraftStatementRepository(supabase: SupabaseClient): DraftS
           if (error) throw error
           return data ? mapRow(data) : null
         },
-        catch: (error) => dbError('Failed to update draft', error),
+        catch: (error) => databaseError('Failed to update draft', error),
       }),
 
     validated: (id: string, validation: DraftValidation) =>
@@ -311,7 +304,7 @@ export function createDraftStatementRepository(supabase: SupabaseClient): DraftS
             .eq('id', id)
           if (error) throw error
         },
-        catch: (error) => dbError('Failed to mark draft validated', error),
+        catch: (error) => databaseError('Failed to mark draft validated', error),
       }),
 
     updateStatus: (id: string, status: 'rejected' | 'revision_requested', rejectionNote?: string) =>
@@ -327,7 +320,7 @@ export function createDraftStatementRepository(supabase: SupabaseClient): DraftS
 
           if (error) throw error
         },
-        catch: (error) => dbError('Failed to update draft status', error),
+        catch: (error) => databaseError('Failed to update draft status', error),
       }),
 
     deleteById: (id: string) =>
@@ -336,7 +329,7 @@ export function createDraftStatementRepository(supabase: SupabaseClient): DraftS
           const { error } = await supabase.from('draft_statements').delete().eq('id', id)
           if (error) throw error
         },
-        catch: (error) => dbError('Failed to delete draft', error),
+        catch: (error) => databaseError('Failed to delete draft', error),
       }),
   }
 }

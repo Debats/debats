@@ -1,4 +1,3 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect, Option } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import {
@@ -8,17 +7,11 @@ import {
   PublicFigureSlug,
 } from '../../domain/entities/public-figure'
 import { PublicFigureActivitySummary } from '../../domain/value-objects/public-figure-activity-summary'
-import { DatabaseError } from '../../domain/repositories/errors'
 import { PublicFigureRepository } from '../../domain/repositories/public-figure-repository'
+import { databaseError } from './database-error'
 import { fetchAllRows } from './fetch-all-pages'
 import { fetchInChunks } from './in-chunks'
 import { inSearchOrder, namedIds } from './name-search'
-
-function dbError(message: string, error: unknown): DatabaseError {
-  const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-  Sentry.captureException(error, { extra: { message } })
-  return new DatabaseError(msg)
-}
 
 interface PublicFigureRow {
   id: string
@@ -92,7 +85,7 @@ export function createPublicFigureRepository(supabase: SupabaseClient): PublicFi
 
         return mapRow(data)
       },
-      catch: (error) => dbError(`Failed to fetch public figure by ${column}`, error),
+      catch: (error) => databaseError(`Failed to fetch public figure by ${column}`, error),
     })
 
   return {
@@ -111,7 +104,7 @@ export function createPublicFigureRepository(supabase: SupabaseClient): PublicFi
           )
           return rows.map(mapRow)
         },
-        catch: (error) => dbError('Failed to fetch public figures', error),
+        catch: (error) => databaseError('Failed to fetch public figures', error),
       }),
 
     searchByName: (query: string, limit = 10) =>
@@ -124,7 +117,7 @@ export function createPublicFigureRepository(supabase: SupabaseClient): PublicFi
           if (error) throw error
           return inSearchOrder(ids, data as PublicFigureRow[]).map(mapRow)
         },
-        catch: (error) => dbError('Failed to search public figures', error),
+        catch: (error) => databaseError('Failed to search public figures', error),
       }),
 
     findBySlug: (slug: string) => findOneBy('slug', slug),
@@ -170,7 +163,7 @@ export function createPublicFigureRepository(supabase: SupabaseClient): PublicFi
             subjectsCount,
           }
         },
-        catch: (error) => dbError('Failed to get public figure stats', error),
+        catch: (error) => databaseError('Failed to get public figure stats', error),
       }),
 
     findSummariesByIds: (ids: string[]) =>
@@ -186,7 +179,7 @@ export function createPublicFigureRepository(supabase: SupabaseClient): PublicFi
           })
           return rows.map(mapSummaryRow).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
         },
-        catch: (error) => dbError('Failed to fetch public figure summaries by ids', error),
+        catch: (error) => databaseError('Failed to fetch public figure summaries by ids', error),
       }),
   }
 }

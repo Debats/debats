@@ -1,8 +1,8 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { SEARCH_HIT_KINDS, SearchHit, SearchHitKind } from '../../domain/read-models/search'
 import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from '../database/database-error'
 
 const isKind = (value: string): value is SearchHitKind =>
   (SEARCH_HIT_KINDS as readonly string[]).includes(value)
@@ -53,10 +53,6 @@ export function searchSite(
 
       return (data as Record<string, unknown>[]).map(toHit)
     },
-    catch: (error) => {
-      const msg = `Failed to search the site: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-      Sentry.captureException(error, { extra: { query } })
-      return new DatabaseError(msg)
-    },
+    catch: (error) => databaseError('Failed to search the site', error, { query }),
   })
 }

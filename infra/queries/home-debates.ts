@@ -1,20 +1,17 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { Database } from '../../types/database.types'
 import { Debate, DebatePosition, SiteFigures } from '../../domain/read-models/home-debates'
 import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from '../database/database-error'
 
 type Client = SupabaseClient<Database>
 type DebateRow = Database['public']['Functions']['get_home_debates']['Returns'][number]
 
 const failedTo =
   (what: string, extra?: Record<string, unknown>) =>
-  (error: unknown): DatabaseError => {
-    Sentry.captureException(error, { extra })
-    const detail = error instanceof Error ? error.message : JSON.stringify(error)
-    return new DatabaseError(`Failed to ${what}: ${detail}`)
-  }
+  (error: unknown): DatabaseError =>
+    databaseError(`Failed to ${what}`, error, extra)
 
 const toDebate = (row: DebateRow): Debate => ({
   id: row.id,

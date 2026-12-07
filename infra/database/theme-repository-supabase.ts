@@ -1,15 +1,8 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { Theme, ThemeId, ThemeName, ThemeSlug } from '../../domain/entities/theme'
-import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from './database-error'
 import { ThemeRepository, ThemeAssignment } from '../../domain/repositories/theme-repository'
-
-function dbError(message: string, error: unknown): DatabaseError {
-  const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-  Sentry.captureException(error, { extra: { message } })
-  return new DatabaseError(msg)
-}
 
 function mapRow(data: Record<string, unknown>): Theme {
   return Theme.make({
@@ -34,7 +27,7 @@ export function createThemeRepository(supabase: SupabaseClient): ThemeRepository
           if (error) throw error
           return data.map(mapRow)
         },
-        catch: (error) => dbError('Failed to fetch themes', error),
+        catch: (error) => databaseError('Failed to fetch themes', error),
       }),
 
     findBySlug: (slug: string) =>
@@ -51,7 +44,7 @@ export function createThemeRepository(supabase: SupabaseClient): ThemeRepository
 
           return mapRow(data)
         },
-        catch: (error) => dbError('Failed to fetch theme by slug', error),
+        catch: (error) => databaseError('Failed to fetch theme by slug', error),
       }),
 
     findById: (id: string) =>
@@ -66,7 +59,7 @@ export function createThemeRepository(supabase: SupabaseClient): ThemeRepository
 
           return mapRow(data)
         },
-        catch: (error) => dbError('Failed to fetch theme', error),
+        catch: (error) => databaseError('Failed to fetch theme', error),
       }),
 
     findByIds: (ids: string[]) =>
@@ -83,7 +76,7 @@ export function createThemeRepository(supabase: SupabaseClient): ThemeRepository
           if (error) throw error
           return data.map(mapRow)
         },
-        catch: (error) => dbError('Failed to fetch themes by ids', error),
+        catch: (error) => databaseError('Failed to fetch themes by ids', error),
       }),
 
     findAllPrimaryLinks: () =>
@@ -100,7 +93,7 @@ export function createThemeRepository(supabase: SupabaseClient): ThemeRepository
             subjectId: row.subject_id,
           }))
         },
-        catch: (error) => dbError('Failed to fetch primary theme links', error),
+        catch: (error) => databaseError('Failed to fetch primary theme links', error),
       }),
 
     findSubjectIdsByThemeId: (themeId: string) =>
@@ -114,7 +107,7 @@ export function createThemeRepository(supabase: SupabaseClient): ThemeRepository
           if (error) throw error
           return data.map((row) => row.subject_id)
         },
-        catch: (error) => dbError('Failed to fetch subject ids for theme', error),
+        catch: (error) => databaseError('Failed to fetch subject ids for theme', error),
       }),
 
     findAssignmentsBySubjectId: (subjectId: string) =>
@@ -145,7 +138,7 @@ export function createThemeRepository(supabase: SupabaseClient): ThemeRepository
             }),
           )
         },
-        catch: (error) => dbError('Failed to fetch theme assignments for subject', error),
+        catch: (error) => databaseError('Failed to fetch theme assignments for subject', error),
       }),
   }
 }

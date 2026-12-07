@@ -1,16 +1,9 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { ContentCatalogRepository } from '../../domain/repositories/content-catalog-repository'
-import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from './database-error'
 import { buildContentCatalog } from '../../domain/read-models/content-catalog'
 import { fetchAllPages } from './fetch-all-pages'
-
-function dbError(message: string, error: unknown): DatabaseError {
-  const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-  Sentry.captureException(error, { extra: { message } })
-  return new DatabaseError(msg)
-}
 
 const PAGE_SIZE = 1000
 
@@ -125,7 +118,7 @@ export function createContentCatalogRepository(supabase: SupabaseClient): Conten
             })),
           })
         },
-        catch: (error) => dbError('Failed to fetch the content catalog', error),
+        catch: (error) => databaseError('Failed to fetch the content catalog', error),
       }),
   }
 }

@@ -1,4 +1,3 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import {
@@ -8,18 +7,12 @@ import {
   OccupationSlug,
 } from '../../domain/entities/occupation'
 import { OccupationFamilyId } from '../../domain/entities/occupation-family'
-import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from './database-error'
 import { OccupationRepository } from '../../domain/repositories/occupation-repository'
 import { sortOccupationsHeld } from '../../domain/read-models/occupations'
 import { OccupationAssignment } from '../../domain/services/occupation-distribution'
 import { fetchAllRows } from './fetch-all-pages'
 import { fetchInChunks } from './in-chunks'
-
-function dbError(message: string, error: unknown): DatabaseError {
-  const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-  Sentry.captureException(error, { extra: { message } })
-  return new DatabaseError(msg)
-}
 
 interface OccupationRow {
   id: string
@@ -67,7 +60,7 @@ export function createOccupationRepository(supabase: SupabaseClient): Occupation
         if (error) throw error
         return data ? mapRow(data) : null
       },
-      catch: (error) => dbError(message, error),
+      catch: (error) => databaseError(message, error),
     })
 
   return {
@@ -78,7 +71,7 @@ export function createOccupationRepository(supabase: SupabaseClient): Occupation
           if (error) throw error
           return data.map(mapRow)
         },
-        catch: (error) => dbError('Failed to fetch occupations', error),
+        catch: (error) => databaseError('Failed to fetch occupations', error),
       }),
 
     findBySlug: (slug) => findOne((q) => q.eq('slug', slug), 'Failed to fetch occupation by slug'),
@@ -92,7 +85,7 @@ export function createOccupationRepository(supabase: SupabaseClient): Occupation
           if (error) throw error
           return data.map(mapRow)
         },
-        catch: (error) => dbError('Failed to fetch occupations by family', error),
+        catch: (error) => databaseError('Failed to fetch occupations by family', error),
       }),
 
     findByIds: (ids) =>
@@ -103,7 +96,7 @@ export function createOccupationRepository(supabase: SupabaseClient): Occupation
           if (error) throw error
           return data.map(mapRow)
         },
-        catch: (error) => dbError('Failed to fetch occupations by ids', error),
+        catch: (error) => databaseError('Failed to fetch occupations by ids', error),
       }),
 
     findByPublicFigureId: (publicFigureId) =>
@@ -119,7 +112,7 @@ export function createOccupationRepository(supabase: SupabaseClient): Occupation
             rows.map((row) => ({ occupation: mapRow(row.occupations), current: row.is_current })),
           )
         },
-        catch: (error) => dbError('Failed to fetch public figure occupations', error),
+        catch: (error) => databaseError('Failed to fetch public figure occupations', error),
       }),
 
     findCurrentHeldByPublicFigureIds: (publicFigureIds) =>
@@ -142,7 +135,7 @@ export function createOccupationRepository(supabase: SupabaseClient): Occupation
             occupation: mapRow(row.occupations),
           }))
         },
-        catch: (error) => dbError('Failed to fetch current occupations by figures', error),
+        catch: (error) => databaseError('Failed to fetch current occupations by figures', error),
       }),
 
     findAssignmentsByFamilyId: (familyId) =>
@@ -158,7 +151,7 @@ export function createOccupationRepository(supabase: SupabaseClient): Occupation
             occupationId: row.occupation_id,
           }))
         },
-        catch: (error) => dbError('Failed to fetch the assignments of a family', error),
+        catch: (error) => databaseError('Failed to fetch the assignments of a family', error),
       }),
 
     findAllAssignments: () =>
@@ -174,7 +167,7 @@ export function createOccupationRepository(supabase: SupabaseClient): Occupation
           )
           return rows.map(mapAssignment)
         },
-        catch: (error) => dbError('Failed to fetch occupation assignments', error),
+        catch: (error) => databaseError('Failed to fetch occupation assignments', error),
       }),
 
     findAssignmentsByPublicFigureIds: (publicFigureIds) =>
@@ -190,7 +183,7 @@ export function createOccupationRepository(supabase: SupabaseClient): Occupation
           })
           return rows.map(mapAssignment)
         },
-        catch: (error) => dbError('Failed to fetch occupation assignments by figures', error),
+        catch: (error) => databaseError('Failed to fetch occupation assignments by figures', error),
       }),
   }
 }

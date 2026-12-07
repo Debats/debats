@@ -1,7 +1,7 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from '../database/database-error'
 import { Database } from '../../types/database.types'
 
 type Step = { slug: string; deleted_at: string | null; merged_into_id: string | null }
@@ -47,11 +47,6 @@ export function findSubjectSuccessorSlug(
       }
       return null
     },
-    catch: (error) => {
-      Sentry.captureException(error, { extra: { slug } })
-      return new DatabaseError(
-        `Failed to find where the subject ${slug} went: ${error instanceof Error ? error.message : JSON.stringify(error)}`,
-      )
-    },
+    catch: (error) => databaseError('Failed to find where the subject went', error, { slug }),
   })
 }

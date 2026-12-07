@@ -1,18 +1,11 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
-import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from './database-error'
 import { ReputationRepository } from '../../domain/repositories/reputation-repository'
 import {
   type ReputationEvent,
   type RelatedEntityType,
 } from '../../domain/entities/reputation-event'
-
-function dbError(message: string, error: unknown): DatabaseError {
-  const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-  Sentry.captureException(error, { extra: { message } })
-  return new DatabaseError(msg)
-}
 
 export function createReputationRepository(supabase: SupabaseClient): ReputationRepository {
   return {
@@ -28,7 +21,7 @@ export function createReputationRepository(supabase: SupabaseClient): Reputation
           if (error) throw error
           return data.reputation
         },
-        catch: (error) => dbError('Failed to get reputation', error),
+        catch: (error) => databaseError('Failed to get reputation', error),
       }),
 
     getHistory: (contributorId: string) =>
@@ -54,7 +47,7 @@ export function createReputationRepository(supabase: SupabaseClient): Reputation
             }),
           )
         },
-        catch: (error) => dbError('Failed to get reputation history', error),
+        catch: (error) => databaseError('Failed to get reputation history', error),
       }),
   }
 }

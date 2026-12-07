@@ -1,20 +1,13 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect, Option } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { OrganisationType } from '../../domain/entities/organisation'
 import { MembershipId, OrganisationMembership } from '../../domain/entities/organisation-membership'
-import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from './database-error'
 import {
   MembershipWithFigure,
   MembershipWithOrganisation,
   OrganisationMembershipRepository,
 } from '../../domain/repositories/organisation-membership-repository'
-
-function dbError(message: string, error: unknown): DatabaseError {
-  const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-  Sentry.captureException(error, { extra: { message } })
-  return new DatabaseError(msg)
-}
 
 interface MembershipRow {
   id: string
@@ -73,7 +66,7 @@ export function createOrganisationMembershipRepository(
           if (error) throw error
           return data ? mapRow(data) : null
         },
-        catch: (error) => dbError('Failed to fetch membership', error),
+        catch: (error) => databaseError('Failed to fetch membership', error),
       }),
 
     findByOrganisationId: (organisationId) =>
@@ -96,7 +89,7 @@ export function createOrganisationMembershipRepository(
             }
           })
         },
-        catch: (error) => dbError('Failed to fetch organisation members', error),
+        catch: (error) => databaseError('Failed to fetch organisation members', error),
       }),
 
     findByOrganisationIds: (organisationIds) =>
@@ -117,7 +110,7 @@ export function createOrganisationMembershipRepository(
             }
           })
         },
-        catch: (error) => dbError('Failed to fetch members of several organisations', error),
+        catch: (error) => databaseError('Failed to fetch members of several organisations', error),
       }),
 
     findByPublicFigureId: (publicFigureId) =>
@@ -145,7 +138,7 @@ export function createOrganisationMembershipRepository(
             }
           })
         },
-        catch: (error) => dbError('Failed to fetch public figure memberships', error),
+        catch: (error) => databaseError('Failed to fetch public figure memberships', error),
       }),
   }
 }

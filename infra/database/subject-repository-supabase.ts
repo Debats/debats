@@ -1,9 +1,8 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { Subject, SubjectId, SubjectTitle, SubjectSlug } from '../../domain/entities/subject'
 import { SubjectStats } from '../../domain/value-objects/subject-stats'
-import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from './database-error'
 import {
   SubjectActivitySummary,
   SubjectRepository,
@@ -12,12 +11,6 @@ import { SubjectIndexEntry } from '../../domain/read-models/subject-index'
 import { Database } from '../../types/database.types'
 import { fetchAllRows } from './fetch-all-pages'
 import { inSearchOrder, namedIds } from './name-search'
-
-function dbError(message: string, error: unknown): DatabaseError {
-  const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-  Sentry.captureException(error, { extra: { message } })
-  return new DatabaseError(msg)
-}
 
 /** The columns a subject entity is read from, whatever else the selection brings along */
 export type SubjectRow = Pick<
@@ -73,7 +66,7 @@ export function createSubjectRepository(supabase: SupabaseClient): SubjectReposi
           )
           return rows.map(mapRowToEntity)
         },
-        catch: (error) => dbError('Failed to fetch subjects', error),
+        catch: (error) => databaseError('Failed to fetch subjects', error),
       }),
 
     searchByTitle: (query: string, limit = 10) =>
@@ -86,7 +79,7 @@ export function createSubjectRepository(supabase: SupabaseClient): SubjectReposi
           if (error) throw error
           return inSearchOrder(ids, data as SubjectRow[]).map(mapRowToEntity)
         },
-        catch: (error) => dbError('Failed to search subjects', error),
+        catch: (error) => databaseError('Failed to search subjects', error),
       }),
 
     findById: (id: string) =>
@@ -105,7 +98,7 @@ export function createSubjectRepository(supabase: SupabaseClient): SubjectReposi
           }
           return mapRowToEntity(data)
         },
-        catch: (error) => dbError('Failed to fetch subject', error),
+        catch: (error) => databaseError('Failed to fetch subject by id', error),
       }),
 
     findBySlug: (slug: string) =>
@@ -124,7 +117,7 @@ export function createSubjectRepository(supabase: SupabaseClient): SubjectReposi
           }
           return mapRowToEntity(data)
         },
-        catch: (error) => dbError('Failed to fetch subject', error),
+        catch: (error) => databaseError('Failed to fetch subject by slug', error),
       }),
 
     getStats: (subjectId: string) =>
@@ -160,7 +153,7 @@ export function createSubjectRepository(supabase: SupabaseClient): SubjectReposi
             organisationStatementsCount: organisationIds.length,
           })
         },
-        catch: (error) => dbError('Failed to get stats', error),
+        catch: (error) => databaseError('Failed to get stats', error),
       }),
 
     findSummariesByActivity: (limit: number) =>
@@ -175,7 +168,7 @@ export function createSubjectRepository(supabase: SupabaseClient): SubjectReposi
           if (error) throw error
           return data.map(mapSummaryRow)
         },
-        catch: (error) => dbError('Failed to fetch subject summaries', error),
+        catch: (error) => databaseError('Failed to fetch subject summaries', error),
       }),
 
     findSummariesByIds: (ids: string[]) =>
@@ -191,7 +184,7 @@ export function createSubjectRepository(supabase: SupabaseClient): SubjectReposi
           if (error) throw error
           return data.map(mapSummaryRow)
         },
-        catch: (error) => dbError('Failed to fetch subject summaries by ids', error),
+        catch: (error) => databaseError('Failed to fetch subject summaries by ids', error),
       }),
 
     findIndexEntries: () =>
@@ -206,7 +199,7 @@ export function createSubjectRepository(supabase: SupabaseClient): SubjectReposi
           )
           return rows.map(mapIndexRow)
         },
-        catch: (error) => dbError('Failed to fetch the subjects index', error),
+        catch: (error) => databaseError('Failed to fetch the subjects index', error),
       }),
 
     findIdsWithoutPrimaryTheme: () =>
@@ -229,7 +222,7 @@ export function createSubjectRepository(supabase: SupabaseClient): SubjectReposi
           if (error) throw error
           return data.map((row) => row.id)
         },
-        catch: (error) => dbError('Failed to fetch unthemed subject ids', error),
+        catch: (error) => databaseError('Failed to fetch unthemed subject ids', error),
       }),
   }
 }

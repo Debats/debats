@@ -1,8 +1,8 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { StatementWhereabouts } from '../../domain/read-models/statement-author'
 import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from '../database/database-error'
 
 type Slugged = { slug: string }
 
@@ -52,10 +52,7 @@ export function statementWhereabouts(
         (data as unknown as WhereaboutsRow[]).map((row) => [row.id, whereaboutsOf(row)] as const),
       )
     },
-    catch: (error) => {
-      const msg = `Failed to find where statements stand: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-      Sentry.captureException(error, { extra: { statementIds } })
-      return new DatabaseError(msg)
-    },
+    catch: (error) =>
+      databaseError('Failed to find where statements stand', error, { statementIds }),
   })
 }

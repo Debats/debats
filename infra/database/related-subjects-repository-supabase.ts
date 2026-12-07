@@ -1,15 +1,8 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
-import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from './database-error'
 import { RelatedSubjectsRepository } from '../../domain/repositories/related-subjects-repository'
 import { mapRowToEntity } from './subject-repository-supabase'
-
-function dbError(message: string, error: unknown): DatabaseError {
-  const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-  Sentry.captureException(error, { extra: { message } })
-  return new DatabaseError(msg)
-}
 
 export function createRelatedSubjectsRepository(
   supabase: SupabaseClient,
@@ -43,7 +36,7 @@ export function createRelatedSubjectsRepository(
           if (error) throw error
           return data.map(mapRowToEntity)
         },
-        catch: (error) => dbError('Failed to fetch related subjects', error),
+        catch: (error) => databaseError('Failed to fetch related subjects', error),
       }),
   }
 }

@@ -1,4 +1,3 @@
-import * as Sentry from '@sentry/nextjs'
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { Chantier, ChantierMessage, isChantierStatus } from '../../domain/entities/chantier'
@@ -8,15 +7,9 @@ import {
   NewChantier,
   NewChantierMessage,
 } from '../../domain/repositories/chantier-repository'
-import { DatabaseError } from '../../domain/repositories/errors'
+import { databaseError } from './database-error'
 import { AgentSpend } from '../../domain/services/chantier-budget'
 import { ChantierSource } from '../../domain/services/chantier-sources'
-
-function dbError(message: string, error: unknown): DatabaseError {
-  const msg = `${message}: ${error instanceof Error ? error.message : JSON.stringify(error)}`
-  Sentry.captureException(error, { extra: { message } })
-  return new DatabaseError(msg)
-}
 
 /** The two columns are set and null together: the table says so */
 function spendKept(row: Record<string, unknown>): AgentSpend | null {
@@ -95,7 +88,7 @@ export function createChantierRepository(supabase: SupabaseClient): ChantierRepo
           if (error) throw error
           return mapChantier(data)
         },
-        catch: (error) => dbError('Failed to create chantier', error),
+        catch: (error) => databaseError('Failed to create chantier', error),
       }),
 
     findById: (id: string) =>
@@ -109,7 +102,7 @@ export function createChantierRepository(supabase: SupabaseClient): ChantierRepo
           if (error) throw error
           return data ? mapChantier(data) : null
         },
-        catch: (error) => dbError('Failed to fetch chantier', error),
+        catch: (error) => databaseError('Failed to fetch chantier', error),
       }),
 
     findAll: () =>
@@ -122,7 +115,7 @@ export function createChantierRepository(supabase: SupabaseClient): ChantierRepo
           if (error) throw error
           return data.map(mapChantier)
         },
-        catch: (error) => dbError('Failed to fetch chantiers', error),
+        catch: (error) => databaseError('Failed to fetch chantiers', error),
       }),
 
     update: (id: string, fields: ChantierUpdate, updatedBy: string) =>
@@ -137,7 +130,7 @@ export function createChantierRepository(supabase: SupabaseClient): ChantierRepo
           if (error) throw error
           return data ? mapChantier(data) : null
         },
-        catch: (error) => dbError('Failed to update chantier', error),
+        catch: (error) => databaseError('Failed to update chantier', error),
       }),
 
     addMessages: (chantierId: string, messages: NewChantierMessage[]) =>
@@ -160,7 +153,7 @@ export function createChantierRepository(supabase: SupabaseClient): ChantierRepo
           if (error) throw error
           return data.map(mapMessage)
         },
-        catch: (error) => dbError('Failed to add chantier messages', error),
+        catch: (error) => databaseError('Failed to add chantier messages', error),
       }),
 
     findMessages: (chantierId: string) =>
@@ -174,7 +167,7 @@ export function createChantierRepository(supabase: SupabaseClient): ChantierRepo
           if (error) throw error
           return data.map(mapMessage)
         },
-        catch: (error) => dbError('Failed to fetch chantier messages', error),
+        catch: (error) => databaseError('Failed to fetch chantier messages', error),
       }),
 
     /* One row per draft: reviewed again, a draft takes its new notice and the time of it, so it is told last. A notice about no draft is always a new row */
@@ -192,7 +185,7 @@ export function createChantierRepository(supabase: SupabaseClient): ChantierRepo
           )
           if (error) throw error
         },
-        catch: (error) => dbError('Failed to keep an unheard chantier notice', error),
+        catch: (error) => databaseError('Failed to keep an unheard chantier notice', error),
       }),
 
     findUnheard: (chantierId: string) =>
@@ -206,7 +199,7 @@ export function createChantierRepository(supabase: SupabaseClient): ChantierRepo
           if (error) throw error
           return data.map((row) => ({ id: row.id as string, text: row.text as string }))
         },
-        catch: (error) => dbError('Failed to fetch unheard chantier notices', error),
+        catch: (error) => databaseError('Failed to fetch unheard chantier notices', error),
       }),
 
     forgetUnheard: (ids: readonly string[]) =>
@@ -219,7 +212,7 @@ export function createChantierRepository(supabase: SupabaseClient): ChantierRepo
             .in('id', [...ids])
           if (error) throw error
         },
-        catch: (error) => dbError('Failed to forget unheard chantier notices', error),
+        catch: (error) => databaseError('Failed to forget unheard chantier notices', error),
       }),
 
     /* One row per address in a chantier: noted again, it takes its new note and keeps its place */
@@ -238,7 +231,7 @@ export function createChantierRepository(supabase: SupabaseClient): ChantierRepo
           )
           if (error) throw error
         },
-        catch: (error) => dbError('Failed to note chantier sources', error),
+        catch: (error) => databaseError('Failed to note chantier sources', error),
       }),
 
     findSources: (chantierId: string) =>
@@ -252,7 +245,7 @@ export function createChantierRepository(supabase: SupabaseClient): ChantierRepo
           if (error) throw error
           return data.map((row) => ({ url: row.url as string, note: row.note as string }))
         },
-        catch: (error) => dbError('Failed to fetch chantier sources', error),
+        catch: (error) => databaseError('Failed to fetch chantier sources', error),
       }),
 
     /* Neither updated_at nor updated_by: nobody edited the chantier, and the list is ordered by its last touch */
@@ -265,7 +258,7 @@ export function createChantierRepository(supabase: SupabaseClient): ChantierRepo
             .eq('id', id)
           if (error) throw error
         },
-        catch: (error) => dbError('Failed to keep chantier spend', error),
+        catch: (error) => databaseError('Failed to keep chantier spend', error),
       }),
 
     /* The drafts go first, by hand: their key only unlinks on delete; the messages cascade */
@@ -277,7 +270,7 @@ export function createChantierRepository(supabase: SupabaseClient): ChantierRepo
           const chantier = await supabase.from('chantiers').delete().eq('id', id)
           if (chantier.error) throw chantier.error
         },
-        catch: (error) => dbError('Failed to delete chantier', error),
+        catch: (error) => databaseError('Failed to delete chantier', error),
       }),
   }
 }
