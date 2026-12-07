@@ -1,4 +1,4 @@
-import { markedExcerpt } from '../../../domain/read-models/search-excerpt'
+import MarkedWords from './MarkedWords'
 import styles from './SearchHitRow.module.css'
 
 interface SearchExcerptProps {
@@ -11,15 +11,7 @@ interface SearchExcerptProps {
 export default function SearchExcerpt({ excerpt, query }: SearchExcerptProps) {
   return (
     <span className={styles.excerpt}>
-      {markedExcerpt(excerpt, query).map((part, index) =>
-        part.found ? (
-          <mark key={index} className={styles.found}>
-            {part.text}
-          </mark>
-        ) : (
-          part.text
-        ),
-      )}
+      <MarkedWords text={excerpt} query={query} />
     </span>
   )
 }

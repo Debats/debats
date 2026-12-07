@@ -1,9 +1,10 @@
 /**
- * The excerpt of a search hit, cut where the words searched stand in it: the
- * reader sees why a text that does not bear them in its title was found.
+ * The words searched, marked where a search hit holds them — in its title, in
+ * what tells it apart, in the excerpt of its long text: the reader sees why it
+ * was found.
  */
 
-export interface ExcerptPart {
+export interface TextPart {
   text: string
   /** Whether this part is one of the words searched */
   found: boolean
@@ -75,24 +76,25 @@ function merged(stretches: [number, number][]): [number, number][] {
 }
 
 /**
- * The excerpt in parts, those that are words of the query told apart. The
- * comparison ignores accents and capitals, as the search does.
+ * A text of a hit (its excerpt, its title, what tells it apart) in parts,
+ * those that are words of the query told apart. The comparison ignores accents
+ * and capitals, as the search does.
  */
-export function markedExcerpt(excerpt: string, query: string): ExcerptPart[] {
-  const haystack = fold(excerpt)
+export function markedText(text: string, query: string): TextPart[] {
+  const haystack = fold(text)
   const words = fold(query)
     .text.split(/[^a-z0-9]+/)
     .filter((word) => word.length >= MIN_MARKED_LENGTH)
 
-  const parts: ExcerptPart[] = []
+  const parts: TextPart[] = []
   let read = 0
   for (const [start, end] of merged(coveredStretches(haystack.text, words))) {
     const from = Math.max(haystack.spans[start][0], read)
     const to = haystack.spans[end - 1][1]
-    if (from > read) parts.push({ text: excerpt.slice(read, from), found: false })
-    if (to > from) parts.push({ text: excerpt.slice(from, to), found: true })
+    if (from > read) parts.push({ text: text.slice(read, from), found: false })
+    if (to > from) parts.push({ text: text.slice(from, to), found: true })
     read = Math.max(read, to)
   }
-  if (read < excerpt.length) parts.push({ text: excerpt.slice(read), found: false })
+  if (read < text.length) parts.push({ text: text.slice(read), found: false })
   return parts
 }

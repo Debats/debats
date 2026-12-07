@@ -1,12 +1,13 @@
 import AuthorAvatar from '../../statements/AuthorAvatar'
 import { SEARCH_KIND_LABELS, SearchHit } from '../../../domain/read-models/search'
 import { StatementAuthorRef } from '../../../domain/read-models/statement-author'
+import MarkedWords from './MarkedWords'
 import SearchExcerpt from './SearchExcerpt'
 import styles from './SearchHitRow.module.css'
 
 interface SearchHitRowProps {
   hit: SearchHit
-  /** Ce qui a été cherché, pour marquer ses mots dans le passage trouvé */
+  /** Ce qui a été cherché, pour marquer ses mots dans le titre, le détail et le passage trouvé */
   query: string
 }
 
@@ -39,8 +40,14 @@ export default function SearchHitRow({ hit, query }: SearchHitRowProps) {
         <span className={styles.kind}>{SEARCH_KIND_LABELS[hit.kind].singular}</span>
       )}
       <span className={styles.body}>
-        <span className={styles.title}>{hit.title}</span>
-        {hit.detail && <span className={styles.detail}>{hit.detail}</span>}
+        <span className={styles.title}>
+          <MarkedWords text={hit.title} query={query} />
+        </span>
+        {hit.detail && (
+          <span className={styles.detail}>
+            <MarkedWords text={hit.detail} query={query} />
+          </span>
+        )}
         {hit.excerpt && <SearchExcerpt excerpt={hit.excerpt} query={query} />}
       </span>
     </span>

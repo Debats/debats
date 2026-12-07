@@ -61,3 +61,8 @@
   font-weight: 600;
   color: var(--ink);
 }
+
+/* Le titre est déjà d'encre et en demi-gras : le mot cherché y monte d'un cran de plus */
+.title .found {
+  font-weight: 700;
+}
