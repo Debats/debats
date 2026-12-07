@@ -9,6 +9,7 @@
 /.env.local
 /.env.production
 TODO.md
+/docs/adr/
 
 # Build artifacts
 tsconfig.tsbuildinfo

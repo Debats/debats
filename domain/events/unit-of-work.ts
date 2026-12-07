@@ -22,7 +22,7 @@ export const UnitOfWork = Context.GenericTag<RunUnitOfWork>('UnitOfWork')
  * was taken. Every fact it writes carries it, and a decision that judges on
  * time (an affiliation still running, a date already past) judges on it — the
  * command receives it rather than reading a clock of its own. The clock is the
- * application's, not Postgres's: ADR 0001 says what that costs.
+ * application's, not Postgres's.
  */
 export const runUnitOfWork = <A, E>(
   work: (events: EventStore, happenedAt: Date) => Effect.Effect<A, E>,
