@@ -158,7 +158,7 @@ describe('acceptInvitationUseCase', () => {
     eightDaysAgo.setDate(eightDaysAgo.getDate() - 8)
     const expiredInvitation: Invitation = {
       ...baseInvitation,
-      createdAt: eightDaysAgo,
+      sentAt: eightDaysAgo,
     }
 
     const result = await runWith(

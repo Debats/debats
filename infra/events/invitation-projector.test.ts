@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { Effect, Either } from 'effect'
 import {
   invitationAccepted,
+  invitationRenewed,
   invitationStream,
   replayInvitation,
   invitationRevoked,
@@ -50,13 +51,32 @@ describe.skipIf(!hasDatabase)('invitation projector', () => {
       status: 'pending',
       invitee_id: null,
     })
+    expect(row.sent_at).toEqual(row.created_at)
+  })
+
+  it('dates a renewal as the last sending, keeping the first', async () => {
+    const before = await prisma().invitations.findUniqueOrThrow({ where: { id: invitationId } })
+    const occurredAt = new Date('2099-01-02T03:04:05.000Z')
+    await Effect.runPromise(
+      runUnitOfWork((journal) =>
+        journal.append(stream, 1, [invitationRenewed()], { actorId: contributorId, occurredAt }),
+      ),
+    )
+
+    const row = await prisma().invitations.findUniqueOrThrow({ where: { id: invitationId } })
+    expect(row).toMatchObject({
+      status: 'pending',
+      created_at: before.created_at,
+      sent_at: occurredAt,
+      updated_at: occurredAt,
+    })
   })
 
   it('accepts it once: a second acceptance at the same revision is a race, refused', async () => {
     const occurredAt = new Date('2024-03-04T05:06:07.000Z')
     await Effect.runPromise(
       runUnitOfWork((journal) =>
-        journal.append(stream, 1, [invitationAccepted(contributorId)], {
+        journal.append(stream, 2, [invitationAccepted(contributorId)], {
           actorId: contributorId,
           occurredAt,
         }),
@@ -65,7 +85,7 @@ describe.skipIf(!hasDatabase)('invitation projector', () => {
     const again = await Effect.runPromise(
       Effect.either(
         runUnitOfWork((journal) =>
-          journal.append(stream, 1, [invitationAccepted(contributorId)], {
+          journal.append(stream, 2, [invitationAccepted(contributorId)], {
             actorId: contributorId,
           }),
         ),
@@ -91,7 +111,7 @@ describe.skipIf(!hasDatabase)('invitation projector', () => {
   })
 
   it('removes a revoked invitation from the table', async () => {
-    await append(2, [invitationRevoked()])
+    await append(3, [invitationRevoked()])
 
     expect(await prisma().invitations.findUnique({ where: { id: invitationId } })).toBeNull()
   })

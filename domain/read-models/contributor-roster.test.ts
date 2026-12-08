@@ -108,12 +108,13 @@ describe('the address of the roster', () => {
 })
 
 describe('the invitations nobody answered', () => {
-  const invitation = (id: string, createdAt: string) => ({
+  const invitation = (id: string, createdAt: string, sentAt = createdAt) => ({
     id,
     inviterId: 'alma',
     inviteeName: `Invité·e ${id}`,
     status: 'pending' as const,
     createdAt: new Date(createdAt),
+    sentAt: new Date(sentAt),
   })
   const today = new Date('2026-12-01T10:00:00Z')
 
@@ -129,7 +130,8 @@ describe('the invitations nobody answered', () => {
         id: 'new',
         inviteeName: 'Invité·e new',
         inviterName: 'Alma D.',
-        sentAt: new Date('2026-11-30T23:07:00Z'),
+        invitedAt: new Date('2026-11-30T23:07:00Z'),
+        resentAt: null,
         waiting: 0,
         expired: false,
       },
@@ -137,7 +139,8 @@ describe('the invitations nobody answered', () => {
         id: 'old',
         inviteeName: 'Invité·e old',
         inviterName: 'Alma D.',
-        sentAt: new Date('2026-04-16T10:00:00Z'),
+        invitedAt: new Date('2026-04-16T10:00:00Z'),
+        resentAt: null,
         waiting: 229,
         expired: true,
       },
@@ -148,6 +151,21 @@ describe('the invitations nobody answered', () => {
     // Sent at 23:07 UTC, that is 00:07 the next day in Paris
     expect(waitingDays(new Date('2026-11-30T23:07:00Z'), today)).toBe(0)
     expect(waitingDays(new Date('2026-11-30T12:00:00Z'), today)).toBe(1)
+  })
+
+  it('waits since the first invitation, but expires seven days after it was last sent', () => {
+    const [pending] = pendingInvitations(
+      [invitation('resent', '2026-04-16T10:00:00Z', '2026-11-28T10:00:00Z')],
+      new Map(),
+      today,
+    )
+
+    expect(pending).toMatchObject({
+      invitedAt: new Date('2026-04-16T10:00:00Z'),
+      resentAt: new Date('2026-11-28T10:00:00Z'),
+      waiting: 229,
+      expired: false,
+    })
   })
 
   it('does not name an inviter the site has no name for', () => {

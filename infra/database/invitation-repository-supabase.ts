@@ -22,6 +22,7 @@ const mapRowToEntity = (row: InvitationRow): Invitation =>
     inviteeId: row.invitee_id ?? undefined,
     status: row.status as InvitationStatus,
     createdAt: new Date(row.created_at!),
+    sentAt: new Date(row.sent_at),
     updatedAt: new Date(row.updated_at!),
   })
 

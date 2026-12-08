@@ -52,14 +52,21 @@ export function loadWaitingInvitations(): Effect.Effect<WaitingInvitation[], Dat
     try: async () => {
       const rows = await getPrismaClient().invitations.findMany({
         where: { status: 'pending' },
-        select: { id: true, inviter_id: true, invitee_name: true, created_at: true },
+        select: {
+          id: true,
+          inviter_id: true,
+          invitee_name: true,
+          created_at: true,
+          sent_at: true,
+        },
       })
       return rows.map((row) => ({
         id: row.id,
         inviterId: row.inviter_id,
         inviteeName: row.invitee_name,
         status: 'pending' as const,
-        createdAt: row.created_at ?? new Date(0),
+        createdAt: row.created_at ?? row.sent_at,
+        sentAt: row.sent_at,
       }))
     },
     catch: (error) => databaseError('Failed to load the invitations nobody answered', error),

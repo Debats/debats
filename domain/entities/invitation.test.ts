@@ -12,6 +12,7 @@ describe('isExpired', () => {
       inviteeName: 'Jean Dupont',
     }),
     createdAt: new Date(day),
+    sentAt: new Date(day),
   })
 
   it('is false for a recent invitation', () => {
@@ -20,6 +21,11 @@ describe('isExpired', () => {
 
   it('is true after 7 days', () => {
     expect(isExpired(sentOn('2026-03-07T10:00:00Z'), today)).toBe(true)
+  })
+
+  it('runs its seven days from the last time it was sent, not the first', () => {
+    const resent = { ...sentOn('2026-03-01T10:00:00Z'), sentAt: new Date('2026-03-14T10:00:00Z') }
+    expect(isExpired(resent, today)).toBe(false)
   })
 
   it('is false for an accepted invitation, however old', () => {

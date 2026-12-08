@@ -2,6 +2,7 @@ import { PendingInvitation } from '../../../../domain/read-models/contributor-ro
 import { counted } from '../../../../lib/count'
 import { formatDate } from '../../../../lib/format-date'
 import { plural } from '../../../../lib/plural'
+import RenewInvitation from './RenewInvitation'
 import styles from './PendingInvitations.module.css'
 
 interface PendingInvitationsProps {
@@ -28,12 +29,14 @@ export default function PendingInvitations({ invitations }: PendingInvitationsPr
                 <span className={styles.sent}>
                   Invité·e
                   {invitation.inviterName && ` par ${invitation.inviterName}`} le{' '}
-                  {formatDate(invitation.sentAt)}
+                  {formatDate(invitation.invitedAt)}
+                  {invitation.resentAt && `, relancé·e le ${formatDate(invitation.resentAt)}`}
                 </span>
               </div>
               <span className={invitation.expired ? styles.expired : styles.waiting}>
                 {invitation.expired ? 'Lien expiré' : 'En attente'} · {waited(invitation.waiting)}
               </span>
+              <RenewInvitation invitationId={invitation.id} />
             </li>
           ))}
         </ul>

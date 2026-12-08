@@ -588,6 +588,7 @@ export type Database = {
           invitee_id: string | null
           invitee_name: string
           inviter_id: string
+          sent_at: string
           status: string
           updated_at: string | null
         }
@@ -598,6 +599,7 @@ export type Database = {
           invitee_id?: string | null
           invitee_name: string
           inviter_id: string
+          sent_at?: string
           status?: string
           updated_at?: string | null
         }
@@ -608,6 +610,7 @@ export type Database = {
           invitee_id?: string | null
           invitee_name?: string
           inviter_id?: string
+          sent_at?: string
           status?: string
           updated_at?: string | null
         }

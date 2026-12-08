@@ -610,6 +610,7 @@ model invitations {
   status                                            String        @default("pending") @db.VarChar(20)
   created_at                                        DateTime?     @default(now()) @db.Timestamptz(6)
   updated_at                                        DateTime?     @default(now()) @db.Timestamptz(6)
+  sent_at                                           DateTime      @default(now()) @db.Timestamptz(6)
   contributors_invitations_invitee_idTocontributors contributors? @relation("invitations_invitee_idTocontributors", fields: [invitee_id], references: [id], onUpdate: NoAction)
   contributors_invitations_inviter_idTocontributors contributors  @relation("invitations_inviter_idTocontributors", fields: [inviter_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 

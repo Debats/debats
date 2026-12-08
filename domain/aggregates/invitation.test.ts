@@ -7,8 +7,10 @@ import {
   ALREADY_ACCEPTED,
   invitationAccepted,
   invitationRevoked,
+  invitationRenewed,
   invitationSent,
   isPendingInvitation,
+  renewInvitation,
   replayInvitation,
   revokeInvitation,
   sendInvitation,
@@ -57,6 +59,13 @@ describe('invitation decisions', () => {
     )
   })
 
+  it('renew a pending invitation, never an accepted one', () => {
+    expect(renewInvitation()(rebuilt(sent))).toEqual(Either.right([invitationRenewed()]))
+    expect(renewInvitation()(rebuilt(sent, invitationAccepted('invitee')))).toEqual(
+      Either.left(new Rejected(ALREADY_ACCEPTED)),
+    )
+  })
+
   it('record a revocation, which nothing in the state can refuse', () => {
     expect(revokeInvitation()(rebuilt(sent))).toEqual(Either.right([invitationRevoked()]))
   })
@@ -74,6 +83,7 @@ describe('replayInvitation', () => {
         inviteeName: 'Jean Dupont',
         status: 'pending',
         createdAt: at('2024-01-10'),
+        sentAt: at('2024-01-10'),
         updatedAt: at('2024-01-10'),
       },
       revokedAt: null,
@@ -93,6 +103,21 @@ describe('replayInvitation', () => {
       updatedAt: at('2024-01-12'),
     })
     expect(Either.isRight(state) && state.right && isPendingInvitation(state.right)).toBe(false)
+  })
+
+  it('dates a renewal as the last time the invitation was sent, keeping the first', () => {
+    const state = replayInvitation([
+      stored(sent, 1, at('2024-01-10')),
+      stored(invitationRenewed(), 2, at('2024-01-20'), 'admin'),
+    ])
+
+    expect(Either.isRight(state) && state.right?.invitation).toMatchObject({
+      status: 'pending',
+      inviterId: 'inviter',
+      createdAt: at('2024-01-10'),
+      sentAt: at('2024-01-20'),
+      updatedAt: at('2024-01-20'),
+    })
   })
 
   it('dates a revocation', () => {

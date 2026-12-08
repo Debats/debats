@@ -46,7 +46,7 @@ describe('validateResendInvitation', () => {
           findPendingByEmail: () =>
             Effect.succeed({
               ...baseInvitation,
-              createdAt: new Date('2026-03-12T10:00:00Z'),
+              sentAt: new Date('2026-03-12T10:00:00Z'),
             } as Invitation | null),
         },
         today,
@@ -63,7 +63,7 @@ describe('validateResendInvitation', () => {
   it('should fail when invitation is expired (>7 days)', async () => {
     const expiredInvitation: Invitation = {
       ...baseInvitation,
-      createdAt: new Date('2026-03-06T10:00:00Z'),
+      sentAt: new Date('2026-03-06T10:00:00Z'),
     }
 
     const result = await run(

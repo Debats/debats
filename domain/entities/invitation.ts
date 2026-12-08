@@ -23,6 +23,8 @@ export const Invitation = S.Struct({
   inviteeId: S.optional(S.String),
   status: InvitationStatus,
   createdAt: S.Date,
+  /** Where its days run from: when it was first sent, or last renewed */
+  sentAt: S.Date,
   updatedAt: S.Date,
 })
 
@@ -32,11 +34,11 @@ const EXPIRATION_DAYS = 7
 
 /** Judged on the day the caller gives: a use case reads its clock, a page renders on its own day */
 export const isExpired = (
-  invitation: Pick<Invitation, 'status' | 'createdAt'>,
+  invitation: Pick<Invitation, 'status' | 'sentAt'>,
   today: Date,
 ): boolean => {
   if (invitation.status !== 'pending') return false
-  const expiresAt = new Date(invitation.createdAt)
+  const expiresAt = new Date(invitation.sentAt)
   expiresAt.setDate(expiresAt.getDate() + EXPIRATION_DAYS)
   return today > expiresAt
 }

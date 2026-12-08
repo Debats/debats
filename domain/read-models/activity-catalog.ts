@@ -154,6 +154,7 @@ export const ACT_CATALOG: Record<JournalEventType, ActKind | null> = {
   FlagsSettled: act('flag', 'edited', 'a traité les signalements'),
 
   InvitationSent: act('invitation', 'added', 'a envoyé une invitation'),
+  InvitationRenewed: act('invitation', 'edited', 'a renvoyé une invitation'),
   InvitationAccepted: act('invitation', 'edited', 'a accepté son invitation'),
   // The e-mail did not leave: nobody decided it
   InvitationRevoked: ECHO,

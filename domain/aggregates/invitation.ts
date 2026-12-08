@@ -29,6 +29,11 @@ export const invitationSent = (invitee: InviteePayload): InvitationEvent => ({
   payload: invitee,
 })
 
+export const invitationRenewed = (): InvitationEvent => ({
+  type: 'InvitationRenewed',
+  payload: {},
+})
+
 export const invitationAccepted = (inviteeId: string): InvitationEvent => ({
   type: 'InvitationAccepted',
   payload: { inviteeId },
@@ -49,6 +54,10 @@ export const ALREADY_ACCEPTED = 'Cette invitation a déjà été acceptée.'
 export const sendInvitation = (invitee: InviteePayload): InvitationEvent[] => [
   invitationSent(invitee),
 ]
+
+/** An invitation nobody accepted yet gets its days afresh */
+export const renewInvitation = (): InvitationDecision => (state) =>
+  isPendingInvitation(state) ? Either.right([invitationRenewed()]) : refused(ALREADY_ACCEPTED)
 
 /** The invitee joins as this contributor; an invitation accepted once stays accepted */
 export const acceptInvitation =
@@ -81,6 +90,15 @@ function apply(
   }
   if (!state) return null
   switch (event.type) {
+    case 'InvitationRenewed':
+      return {
+        ...state,
+        invitation: {
+          ...state.invitation,
+          sentAt: stored.occurredAt,
+          updatedAt: stored.occurredAt,
+        },
+      }
     case 'InvitationAccepted':
       return {
         ...state,
@@ -104,6 +122,7 @@ function invitationFrom(stored: StoredEvent, payload: InviteePayload): Invitatio
     inviteeName: InviteeName.make(payload.inviteeName),
     status: 'pending',
     createdAt: stored.occurredAt,
+    sentAt: stored.occurredAt,
     updatedAt: stored.occurredAt,
   })
 }

@@ -274,6 +274,7 @@ export const createInvitation = (params: {
     inviteeName: InviteeName.make(params.inviteeName),
     status: 'pending',
     createdAt: now,
+    sentAt: now,
     updatedAt: now,
   })
 }

@@ -116,8 +116,10 @@ export interface PendingInvitation {
   id: string
   inviteeName: string
   inviterName: string | null
-  sentAt: Date
-  /** In days of the site */
+  invitedAt: Date
+  /** The last time it was sent again; null for one sent once */
+  resentAt: Date | null
+  /** Since it was first sent, in days of the site */
   waiting: number
   /** Its link no longer opens an account */
   expired: boolean
@@ -130,6 +132,7 @@ export interface WaitingInvitation {
   inviteeName: string
   status: 'pending'
   createdAt: Date
+  sentAt: Date
 }
 
 /** The invitations nobody answered, the most recent first, judged on the day the page renders */
@@ -144,7 +147,8 @@ export const pendingInvitations = (
       id: invitation.id,
       inviteeName: invitation.inviteeName,
       inviterName: names.get(invitation.inviterId) ?? null,
-      sentAt: invitation.createdAt,
+      invitedAt: invitation.createdAt,
+      resentAt: invitation.sentAt > invitation.createdAt ? invitation.sentAt : null,
       waiting: waitingDays(invitation.createdAt, today),
       expired: isExpired(invitation, today),
     }))

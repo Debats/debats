@@ -18,6 +18,12 @@ async function apply(decoded: InvitationEvent, stored: StoredEvent, tx: PrismaTr
   switch (decoded.type) {
     case 'InvitationSent':
       return create(tx, stored, decoded.payload)
+    case 'InvitationRenewed':
+      await tx.invitations.update({
+        where: { id },
+        data: { sent_at: stored.occurredAt, updated_at: stored.occurredAt },
+      })
+      return
     case 'InvitationAccepted':
       await tx.invitations.update({
         where: { id },
@@ -43,6 +49,7 @@ async function create(tx: PrismaTransaction, stored: StoredEvent, payload: Invit
       invitee_name: payload.inviteeName,
       status: 'pending',
       created_at: stored.occurredAt,
+      sent_at: stored.occurredAt,
       updated_at: stored.occurredAt,
     },
   })
