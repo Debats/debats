@@ -27,7 +27,7 @@ function engagedOrganisations(positions: PositionSummary[]): EngagedOrganisation
   return Array.from(byId.values())
 }
 
-/** Encart du rail : partis, ONG, syndicats, entreprises et collectifs qui ont pris position. */
+/** Encart du rail : les organisations qui ont pris position. */
 export default function SubjectOrganisations({ positions }: SubjectOrganisationsProps) {
   const organisations = engagedOrganisations(positions)
 

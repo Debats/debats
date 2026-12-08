@@ -456,8 +456,8 @@ export default function NewStatementForm({
         {isOrganisation ? (
           <>
             <p className={styles.hint}>
-              Un parti, une ONG, un syndicat, une entreprise ou un collectif qui s’exprime en son
-              nom : communiqué, programme, vote, action.
+              Un parti, un syndicat, une association, une entreprise ou une institution qui
+              s’exprime en son nom : communiqué, programme, vote, action.
             </p>
             {canAddOrganisation ? (
               !author.organisation.creating && (

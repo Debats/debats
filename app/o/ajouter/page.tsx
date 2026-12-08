@@ -9,7 +9,7 @@ import NewOrganisationForm from '../../../components/organisations/NewOrganisati
 export const metadata: Metadata = {
   title: 'Ajouter une organisation',
   description:
-    'Ajouter un parti, une ONG, un syndicat, une entreprise ou un collectif sur Débats.co.',
+    'Ajouter un parti, un syndicat, une association, une entreprise ou une institution sur Débats.co.',
 }
 
 export default async function AddOrganisationPage() {
@@ -25,7 +25,7 @@ export default async function AddOrganisationPage() {
         backHref="/o"
         backLabel="Retour aux organisations"
         title="Nouvelle organisation"
-        subtitle="Un parti, une ONG, un syndicat, une entreprise, un lobby, une association ou un collectif qui prend part au débat public."
+        subtitle="Un parti, un syndicat, une association, une entreprise, un média, une institution ou une collectivité qui prend part au débat public."
       />
       <NewOrganisationForm />
     </ContentWithSidebar>

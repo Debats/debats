@@ -21,7 +21,7 @@ const validParams = (existing = sampleOrganisation()) => ({
   organisationId: existing.id,
   name: 'Attac',
   acronym: '',
-  organisationType: 'ngo',
+  organisationType: 'association',
   presentation: 'Association altermondialiste fondée en 1998 en France.',
   wikipediaUrl: '',
   websiteUrl: 'https://france.attac.org',
@@ -63,7 +63,7 @@ describe('updateOrganisationUseCase', () => {
     const existing = sampleOrganisation()
     const other = createOrganisation({
       name: 'Attac',
-      organisationType: 'ngo',
+      organisationType: 'association',
       presentation: 'Une autre organisation portant déjà ce nom.',
       createdBy: 'founder',
     })
@@ -89,7 +89,7 @@ describe('updateOrganisationUseCase', () => {
       expect(result.right.id).toBe(existing.id)
       expect(result.right.slug).toBe('attac')
       expect(result.right.acronym).toEqual(Option.none())
-      expect(result.right.organisationType).toBe('ngo')
+      expect(result.right.organisationType).toBe('association')
       expect(result.right.updatedBy).toBe('contributor-1')
       expect(result.right.createdBy).toBe('founder')
     }

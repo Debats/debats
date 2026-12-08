@@ -228,7 +228,7 @@ describe('the analyses of an author who left a position', () => {
         name: 'Attac',
         slug: 'attac',
         acronym: null,
-        organisationType: 'ngo' as const,
+        organisationType: 'association' as const,
       },
     ]
 
@@ -533,7 +533,13 @@ describe('memberCohesion', () => {
 
 describe('organisationsLine', () => {
   const organisations = [
-    { id: 'attac', name: 'Attac', slug: 'attac', acronym: null, organisationType: 'ngo' as const },
+    {
+      id: 'attac',
+      name: 'Attac',
+      slug: 'attac',
+      acronym: null,
+      organisationType: 'association' as const,
+    },
     { id: 'cgt', name: 'CGT', slug: 'cgt', acronym: 'CGT', organisationType: 'union' as const },
   ]
 

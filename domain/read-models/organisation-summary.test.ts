@@ -166,13 +166,13 @@ describe('groupOrganisationsByType', () => {
   it('names the whole group as it reads in the link to it', () => {
     const groups = groupOrganisationsByType(
       [
-        summary('Greenpeace', { organisationType: 'ngo', statementsCount: 1 }),
+        summary('Greenpeace', { organisationType: 'association', statementsCount: 1 }),
         summary('Parti', { organisationType: 'political_party', statementsCount: 1 }),
       ],
       ORGANISATIONS_PER_GROUP,
     )
 
-    expect(groups.map((group) => group.inSentence)).toEqual(['partis politiques', 'ONG'])
+    expect(groups.map((group) => group.inSentence)).toEqual(['partis politiques', 'associations'])
   })
 
   it('shows at most the asked number of cards, the most engaged ones', () => {

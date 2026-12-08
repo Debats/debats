@@ -17,7 +17,7 @@ interface OrganisationsSlideProps {
 /** The organisations that spoke on the subject, under the position each one took */
 export default function OrganisationsSlide({ slide, chrome, faces }: OrganisationsSlideProps) {
   return (
-    <CarouselFrame chrome={chrome} note="Partis, syndicats, ONG, entreprises">
+    <CarouselFrame chrome={chrome} note="Partis, syndicats, associations, entreprises">
       <CarouselHeading
         title={`${slide.count} ${plural(slide.count, 'organisation', 'organisations')}`}
         lead="Sous la position que chacune défend"

@@ -18,7 +18,7 @@ import styles from './organisations.module.css'
 export const metadata: Metadata = {
   title: 'Organisations',
   description:
-    'Les partis, ONG, syndicats, entreprises et collectifs référencés sur Débats.co, et les personnalités qui en font partie.',
+    'Les partis, syndicats, associations, entreprises, institutions et collectivités référencés sur Débats.co, et les personnalités qui en font partie.',
 }
 
 export default async function OrganisationsPage() {
@@ -37,7 +37,7 @@ export default async function OrganisationsPage() {
       <PageHero
         kicker="Explorer"
         title="Les organisations"
-        intro="Partis, ONG, syndicats, entreprises et collectifs : qui s'engage dans le débat public, et qui en fait partie."
+        intro="Partis, syndicats, associations, entreprises, institutions : qui s'engage dans le débat public, et qui en fait partie."
         actions={canAdd && <Button href="/o/ajouter">Ajouter une organisation</Button>}
       >
         <OrganisationSearch />

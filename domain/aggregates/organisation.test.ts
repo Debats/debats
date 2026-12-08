@@ -55,7 +55,7 @@ describe('organisation facts', () => {
       organisationEdited({
         name: 'Attac',
         acronym: '  ',
-        organisationType: 'ngo',
+        organisationType: 'association',
         presentation: 'Association altermondialiste.',
         notorietySources: [],
       }).payload,

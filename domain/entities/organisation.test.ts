@@ -48,15 +48,15 @@ describe('Organisation entity', () => {
   })
 
   describe('pluralTypeInSentence', () => {
-    it('lowercases a plain label', () => {
+    it('lowercases the label', () => {
       expect(pluralTypeInSentence('political_party')).toBe('partis politiques')
       expect(pluralTypeInSentence('business_group')).toBe('groupements économiques')
       expect(pluralTypeInSentence('think_tank')).toBe('think tanks')
     })
+  })
 
-    it('leaves an acronym its capitals', () => {
-      expect(pluralTypeInSentence('ngo')).toBe('ONG')
-    })
+  it('knows no NGO apart from the associations: they share the same legal form', () => {
+    expect(parseOrganisationType('ngo')).toBeNull()
   })
 
   describe('parseOrganisationTypeSlug', () => {

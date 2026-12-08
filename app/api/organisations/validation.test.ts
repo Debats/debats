@@ -41,7 +41,11 @@ describe('parseOrganisationInput', () => {
   })
 
   it('reads an absent list of sources as empty and drops blank entries', () => {
-    const parsed = parseOrganisationInput({ name: 'X', organisationType: 'ngo', presentation: 'p' })
+    const parsed = parseOrganisationInput({
+      name: 'X',
+      organisationType: 'association',
+      presentation: 'p',
+    })
     expect('fields' in parsed && parsed.fields.notorietySources).toEqual([])
     const trimmed = parseOrganisationInput({ name: 'X', notorietySources: [' a ', '', 'b'] })
     expect('fields' in trimmed && trimmed.fields.notorietySources).toEqual(['a', 'b'])

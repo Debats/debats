@@ -19,7 +19,6 @@ export type OrganisationName = S.Schema.Type<typeof OrganisationName>
 
 export const ORGANISATION_TYPES = [
   'political_party',
-  'ngo',
   'union',
   'company',
   'lobby',
@@ -37,7 +36,6 @@ export type OrganisationType = S.Schema.Type<typeof OrganisationType>
 
 export const ORGANISATION_TYPE_LABELS: Record<OrganisationType, string> = {
   political_party: 'Parti politique',
-  ngo: 'ONG',
   union: 'Syndicat',
   company: 'Entreprise',
   lobby: 'Lobby',
@@ -53,7 +51,6 @@ export const ORGANISATION_TYPE_LABELS: Record<OrganisationType, string> = {
 
 export const ORGANISATION_TYPE_PLURAL_LABELS: Record<OrganisationType, string> = {
   political_party: 'Partis politiques',
-  ngo: 'ONG',
   union: 'Syndicats',
   company: 'Entreprises',
   lobby: 'Lobbies',
@@ -67,16 +64,14 @@ export const ORGANISATION_TYPE_PLURAL_LABELS: Record<OrganisationType, string> =
   religious_organisation: 'Organisations religieuses',
 }
 
-/** The plural label as it reads inside a sentence: an acronym keeps its capitals */
+/** The plural label as it reads inside a sentence */
 export function pluralTypeInSentence(type: OrganisationType): string {
-  const label = ORGANISATION_TYPE_PLURAL_LABELS[type]
-  return label === label.toUpperCase() ? label : label.toLowerCase()
+  return ORGANISATION_TYPE_PLURAL_LABELS[type].toLowerCase()
 }
 
 /** How each type names itself in an URL, under /o/type/… */
 export const ORGANISATION_TYPE_SLUGS: Record<OrganisationType, string> = {
   political_party: 'partis-politiques',
-  ngo: 'ong',
   union: 'syndicats',
   company: 'entreprises',
   lobby: 'lobbies',

@@ -69,7 +69,7 @@ describe.skipIf(!hasDatabase)('organisation projector', () => {
     await append(1, [
       organisationEdited({
         name: 'Organisation Renommée',
-        organisationType: 'ngo',
+        organisationType: 'association',
         presentation: 'Une présentation suffisamment longue.',
         websiteUrl: 'https://example.org',
         notorietySources: ['https://a.example', 'https://b.example'],
@@ -80,7 +80,7 @@ describe.skipIf(!hasDatabase)('organisation projector', () => {
     expect(row).toMatchObject({
       slug: 'organisation-renommee',
       acronym: null,
-      organisation_type: 'ngo',
+      organisation_type: 'association',
       wikipedia_url: null,
       website_url: 'https://example.org',
       notoriety_sources: ['https://a.example', 'https://b.example'],
@@ -97,7 +97,7 @@ describe.skipIf(!hasDatabase)('organisation projector', () => {
           [
             organisationEdited({
               name: 'Organisation Renommée',
-              organisationType: 'ngo',
+              organisationType: 'association',
               presentation: 'Une présentation suffisamment longue.',
               websiteUrl: 'https://example.org',
               notorietySources: ['https://a.example', 'https://b.example'],
@@ -118,7 +118,7 @@ describe.skipIf(!hasDatabase)('organisation projector', () => {
     expect(Either.isRight(state) && state.right).toMatchObject({
       organisation: {
         slug: 'organisation-renommee',
-        organisationType: 'ngo',
+        organisationType: 'association',
         websiteUrl: Option.some('https://example.org'),
       },
       deletedAt: null,

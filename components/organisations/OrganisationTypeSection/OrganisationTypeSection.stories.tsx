@@ -41,10 +41,10 @@ const parties: OrganisationSummary[] = [
   organisation('Alliance centriste', 0, 0),
 ]
 
-const ngos: OrganisationSummary[] = [
-  organisation('Greenpeace France', 5, 2, 'ngo'),
-  organisation('Oxfam France', 3, 1, 'ngo'),
-  organisation('Médecins du monde', 2, 1, 'ngo'),
+const associations: OrganisationSummary[] = [
+  organisation('Greenpeace France', 5, 2, 'association'),
+  organisation('Oxfam France', 3, 1, 'association'),
+  organisation('Médecins du monde', 2, 1, 'association'),
 ]
 
 const groupOf = (organisations: OrganisationSummary[], shown = ORGANISATIONS_PER_GROUP) =>
@@ -71,9 +71,9 @@ export const Truncated: Story = {
   args: { group: groupOf(parties) },
 }
 
-/** Trois ONG : rien n'est caché, donc pas de lien — et le sigle garde ses capitales. */
+/** Trois associations : rien n'est caché, donc pas de lien. */
 export const Complete: Story = {
-  args: { group: groupOf(ngos) },
+  args: { group: groupOf(associations) },
 }
 
 /** Un seul parti au-delà de la limite : le lien apparaît dès la première carte cachée. */
