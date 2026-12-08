@@ -12,8 +12,19 @@ import { loadJournalPage } from './journal-page'
 /** Runs against the local database (`npm run test:db`), on the journal it holds */
 const hasDatabase = Boolean(process.env.DATABASE_URL)
 
+/** Who reads the page, when the view leaves nobody out */
+const READER = crypto.randomUUID()
+
 const sum = (counts: readonly { count: number }[]) =>
   counts.reduce((total, { count }) => total + count, 0)
+
+/** The contributor who did the most, what the site wrote by itself set aside */
+const busiestOf = (counts: readonly { actorId: string | null; count: number }[]) => {
+  const [busiest] = counts
+    .flatMap(({ actorId, count }) => (actorId ? [{ actorId, count }] : []))
+    .sort((a, b) => b.count - a.count)
+  return busiest
+}
 
 describe.skipIf(!hasDatabase)('what the pages of the admin space read', () => {
   afterAll(async () => {
@@ -21,7 +32,7 @@ describe.skipIf(!hasDatabase)('what the pages of the admin space read', () => {
   })
 
   it('counts the same acts by type and by contributor', async () => {
-    const pulse = await Effect.runPromise(loadActivityPulse(null))
+    const pulse = await Effect.runPromise(loadActivityPulse({ from: null }))
 
     expect(countActs(pulse.tallies)).toBeGreaterThan(0)
     expect(sum(pulse.actorCounts)).toBe(countActs(pulse.tallies))
@@ -30,8 +41,42 @@ describe.skipIf(!hasDatabase)('what the pages of the admin space read', () => {
     )
   }, 30_000)
 
+  it('leaves the busiest contributor out of everything it counts', async () => {
+    const everyone = await Effect.runPromise(loadActivityPulse({ from: null }))
+    const busiest = busiestOf(everyone.actorCounts)
+
+    const others = await Effect.runPromise(
+      loadActivityPulse({ from: null, exceptActorId: busiest.actorId }),
+    )
+
+    expect(countActs(others.tallies)).toBe(countActs(everyone.tallies) - busiest.count)
+    expect(others.actorCounts.map(({ actorId }) => actorId)).not.toContain(busiest.actorId)
+    expect(sum(others.statementsByDay)).toBe(
+      others.tallies.find(({ type }) => type === 'StatementAdded')?.count ?? 0,
+    )
+  }, 30_000)
+
+  it('reads the journal without who reads it, or of one contributor alone', async () => {
+    const supabase = createAdminSupabaseClient()
+    const { actorCounts } = await Effect.runPromise(loadActivityPulse({ from: null }))
+    const reader = busiestOf(actorCounts)
+
+    const everyone = await Effect.runPromise(
+      loadJournalPage(supabase, parseJournalView({}), READER),
+    )
+    const others = await Effect.runPromise(
+      loadJournalPage(supabase, parseJournalView({ qui: 'sauf-moi' }), reader.actorId),
+    )
+    const hers = await Effect.runPromise(
+      loadJournalPage(supabase, parseJournalView({ qui: reader.actorId }), reader.actorId),
+    )
+
+    expect(sum(others.days)).toBe(sum(everyone.days) - reader.count)
+    expect(sum(hers.days)).toBe(reader.count)
+  }, 60_000)
+
   it('ranks the subjects that received the most statements, the most first', async () => {
-    const { subjects } = await Effect.runPromise(loadActivityPulse(null))
+    const { subjects } = await Effect.runPromise(loadActivityPulse({ from: null }))
 
     expect(subjects.length).toBeGreaterThan(0)
     expect(subjects.map(({ count }) => count)).toEqual(
@@ -41,7 +86,7 @@ describe.skipIf(!hasDatabase)('what the pages of the admin space read', () => {
 
   it('reads a page of days, with the entries of those it does not fold', async () => {
     const journal = await Effect.runPromise(
-      loadJournalPage(createAdminSupabaseClient(), parseJournalView({})),
+      loadJournalPage(createAdminSupabaseClient(), parseJournalView({}), READER),
     )
 
     expect(journal.shown.length).toBeGreaterThan(0)
@@ -56,12 +101,14 @@ describe.skipIf(!hasDatabase)('what the pages of the admin space read', () => {
 
   it('opens a folded day alone, by pages of acts', async () => {
     const supabase = createAdminSupabaseClient()
-    const { days } = await Effect.runPromise(loadJournalPage(supabase, parseJournalView({})))
+    const { days } = await Effect.runPromise(
+      loadJournalPage(supabase, parseJournalView({}), READER),
+    )
     const heavy = days.find(({ folded }) => folded)
     if (!heavy) return
 
     const opened = await Effect.runPromise(
-      loadJournalPage(supabase, parseJournalView({ jour: heavy.day })),
+      loadJournalPage(supabase, parseJournalView({ jour: heavy.day }), READER),
     )
 
     expect(opened.shown.map(({ day }) => day)).toEqual([heavy.day])

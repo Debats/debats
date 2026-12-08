@@ -1,4 +1,5 @@
 import { ActivityPeriod } from '../../../domain/read-models/activity-period'
+import { Who } from '../../../domain/read-models/activity-who'
 import { contributorsHref } from '../../../domain/read-models/contributor-roster'
 import { FLAGS_HREF } from '../../../domain/read-models/hrefs'
 import { journalHref } from '../../../domain/read-models/journal'
@@ -13,10 +14,17 @@ interface ReviewCardProps {
   /** Les invitations auxquelles personne n'a répondu, quelle que soit la période */
   invitations: number
   period: ActivityPeriod
+  who: Who
 }
 
 /** La relecture par les lecteur·rices et les invitations qui attendent une réponse. */
-export default function ReviewCard({ confirmations, flags, invitations, period }: ReviewCardProps) {
+export default function ReviewCard({
+  confirmations,
+  flags,
+  invitations,
+  period,
+  who,
+}: ReviewCardProps) {
   return (
     <CountedLinksCard
       title="Relecture et invitations"
@@ -24,7 +32,7 @@ export default function ReviewCard({ confirmations, flags, invitations, period }
         {
           key: 'confirmations',
           label: 'Confirmations',
-          href: journalHref({ object: 'confirmation' }),
+          href: journalHref({ object: 'confirmation', who }),
           count: confirmations,
         },
         { key: 'flags', label: 'Signalements', href: FLAGS_HREF, count: flags },

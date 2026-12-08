@@ -4,6 +4,13 @@ import {
   deedLabel,
   objectLabel,
 } from '../../../../domain/read-models/activity-catalog'
+import {
+  EVERYONE,
+  OTHERS,
+  OTHERS_QUERY,
+  one,
+  whoQuery,
+} from '../../../../domain/read-models/activity-who'
 import { Account } from '../../../../domain/read-models/contributor-roster'
 import { JournalView, journalHref } from '../../../../domain/read-models/journal'
 import NavSelect from '../../../../components/ui/NavSelect'
@@ -26,13 +33,20 @@ export default function JournalFilters({ view, accounts }: JournalFiltersProps) 
     <div className={styles.filters}>
       <NavSelect
         ariaLabel="Qui"
-        value={view.actorId ?? undefined}
-        any={{ label: 'Tout le monde', href: journalHref({ ...kept, actorId: null }) }}
-        options={byName.map((account) => ({
-          value: account.id,
-          label: account.name,
-          href: journalHref({ ...kept, actorId: account.id }),
-        }))}
+        value={whoQuery(view.who)}
+        any={{ label: 'Tout le monde', href: journalHref({ ...kept, who: EVERYONE }) }}
+        options={[
+          {
+            value: OTHERS_QUERY,
+            label: 'Tout le monde sauf moi',
+            href: journalHref({ ...kept, who: OTHERS }),
+          },
+          ...byName.map((account) => ({
+            value: account.id,
+            label: account.name,
+            href: journalHref({ ...kept, who: one(account.id) }),
+          })),
+        ]}
       />
       <NavSelect
         ariaLabel="Sur quoi"

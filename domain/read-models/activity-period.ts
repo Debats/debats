@@ -1,4 +1,5 @@
 import { dayKey, dayNamed } from '../value-objects/day'
+import { OTHERS_QUERY } from './activity-who'
 import { ADMIN_HREF } from './hrefs'
 
 /**
@@ -33,10 +34,29 @@ export const periodQuery = (period: ActivityPeriod): string | undefined =>
 
 export const periodLabel = (period: ActivityPeriod): string => LABELS[period]
 
+export interface ActivityView {
+  period: ActivityPeriod
+  withoutMe: boolean
+}
+
+export const parseActivityView = ({
+  periode,
+  qui,
+}: {
+  periode?: string
+  qui?: string
+}): ActivityView => ({
+  period: parseActivityPeriod(periode),
+  withoutMe: qui === OTHERS_QUERY,
+})
+
 /** The home of the admin space, read over a period */
-export function activityHref(period: ActivityPeriod): string {
-  const query = periodQuery(period)
-  return query ? `${ADMIN_HREF}?periode=${query}` : ADMIN_HREF
+export function activityHref({ period, withoutMe }: ActivityView): string {
+  const query = new URLSearchParams()
+  const written = periodQuery(period)
+  if (written) query.set('periode', written)
+  if (withoutMe) query.set('qui', OTHERS_QUERY)
+  return query.size > 0 ? `${ADMIN_HREF}?${query.toString()}` : ADMIN_HREF
 }
 
 /** The period as a sentence ends on it: « sur 7 jours », « depuis le début » */

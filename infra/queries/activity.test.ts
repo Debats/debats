@@ -106,6 +106,12 @@ describe.skipIf(!hasDatabase)('the activity read from the journal', () => {
     ])
   })
 
+  it('leaves out the acts of one contributor, and keeps everyone else’s', async () => {
+    expect(await Effect.runPromise(tallyActs({ from: FROM, exceptActorId: nadia }))).toEqual([
+      { type: 'Flagged', count: 1 },
+    ])
+  })
+
   it('keeps the acts of some types, and none when no type is kept', async () => {
     expect(await Effect.runPromise(tallyActs({ from: FROM, types: ['Flagged'] }))).toEqual([
       { type: 'Flagged', count: 1 },

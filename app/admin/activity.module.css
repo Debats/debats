@@ -6,6 +6,13 @@
   padding-bottom: 64px;
 }
 
+/* Les choix de lecture d'une page, côte à côte sous son titre */
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
 .card {
   composes: card from '../../styles/analysis.module.css';
 }

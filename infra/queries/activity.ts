@@ -30,6 +30,8 @@ export interface ActScope {
   to?: string | null
   /** One contributor's acts; everyone's without */
   actorId?: string | null
+  /** Everyone's acts but this contributor's, what the site wrote by itself included */
+  exceptActorId?: string | null
   /** Some types of act; every act without */
   types?: readonly string[]
 }
@@ -48,7 +50,7 @@ const midnightAfter = (day: string) =>
 export const DAY = Prisma.sql`to_char(occurred_at AT TIME ZONE ${SITE_TIMEZONE}, 'YYYY-MM-DD')`
 
 /** The condition that keeps the acts of a scope */
-export function acts({ from, to, actorId, types }: ActScope): Prisma.Sql {
+export function acts({ from, to, actorId, exceptActorId, types }: ActScope): Prisma.Sql {
   const kept = types ?? ACT_TYPES
   // No type kept keeps nothing: `IN ()` is not SQL
   if (kept.length === 0) return Prisma.sql`FALSE`
@@ -56,7 +58,8 @@ export function acts({ from, to, actorId, types }: ActScope): Prisma.Sql {
     type IN (${Prisma.join(kept)})
     ${from ? Prisma.sql`AND occurred_at >= ${midnightOf(from)}` : Prisma.empty}
     ${to ? Prisma.sql`AND occurred_at < ${midnightAfter(to)}` : Prisma.empty}
-    ${actorId ? Prisma.sql`AND actor_id = ${actorId}::uuid` : Prisma.empty}`
+    ${actorId ? Prisma.sql`AND actor_id = ${actorId}::uuid` : Prisma.empty}
+    ${exceptActorId ? Prisma.sql`AND actor_id IS DISTINCT FROM ${exceptActorId}::uuid` : Prisma.empty}`
 }
 
 const read = <Row>(context: string, query: Prisma.Sql): Effect.Effect<Row[], DatabaseError> =>

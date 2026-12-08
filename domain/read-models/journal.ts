@@ -8,6 +8,7 @@ import {
   actKind,
   deedsByObject,
 } from './activity-catalog'
+import { Who, parseWho, whoQuery } from './activity-who'
 import { ADMIN_JOURNAL_HREF } from './hrefs'
 
 /**
@@ -26,8 +27,7 @@ export interface JournalParams {
 }
 
 export interface JournalView {
-  /** The contributor whose acts are read; everyone's without */
-  actorId: string | null
+  who: Who
   object: ActObject | null
   deed: Deed | null
   /** The one day opened; the days by pages without */
@@ -65,10 +65,6 @@ const isDay = (raw: string): boolean =>
   !Number.isNaN(Date.parse(`${raw}T00:00:00Z`)) &&
   new Date(`${raw}T00:00:00Z`).toISOString().startsWith(raw)
 
-/** A contributor's id is a UUID: anything else names nobody, and must not reach the database */
-const isId = (raw: string): boolean =>
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw)
-
 const pageOf = (raw: string | undefined): number => {
   const page = Number(raw)
   return Number.isInteger(page) && page > 1 ? page : 1
@@ -76,7 +72,7 @@ const pageOf = (raw: string | undefined): number => {
 
 /** What an address asks of the journal; what it cannot read is as if not asked */
 export const parseJournalView = ({ qui, quoi, acte, jour, page }: JournalParams): JournalView => ({
-  actorId: qui && isId(qui) ? qui : null,
+  who: parseWho(qui),
   object: ACT_OBJECTS.find((object) => OBJECT_PARAMS[object] === quoi) ?? null,
   deed: DEEDS.find((deed) => DEED_PARAMS[deed] === acte) ?? null,
   day: jour && isDay(jour) ? jour : null,
@@ -84,9 +80,10 @@ export const parseJournalView = ({ qui, quoi, acte, jour, page }: JournalParams)
 })
 
 /** The address of a view of the journal: only what is chosen is written */
-export function journalHref({ actorId, object, deed, day, page }: Partial<JournalView>): string {
+export function journalHref({ who, object, deed, day, page }: Partial<JournalView>): string {
   const query = new URLSearchParams()
-  if (actorId) query.set('qui', actorId)
+  const whose = who && whoQuery(who)
+  if (whose) query.set('qui', whose)
   if (object) query.set('quoi', OBJECT_PARAMS[object])
   if (deed) query.set('acte', DEED_PARAMS[deed])
   if (day) query.set('jour', day)

@@ -4,10 +4,11 @@ import { countActs, deedsByObject } from '../../domain/read-models/activity-cata
 import {
   activityHref,
   dailySeries,
-  parseActivityPeriod,
+  parseActivityView,
   periodPhrase,
   periodStart,
 } from '../../domain/read-models/activity-period'
+import { EVERYONE, OTHERS } from '../../domain/read-models/activity-who'
 import { draftCohort } from '../../domain/read-models/activity-pulse'
 import { countActive, rosterOf } from '../../domain/read-models/contributor-roster'
 import { dayKey } from '../../domain/value-objects/day'
@@ -23,6 +24,7 @@ import ReviewCard from './ReviewCard'
 import StatementsByDay from './StatementsByDay'
 import DeedsTable from './components/DeedsTable'
 import PeriodSwitch from './components/PeriodSwitch'
+import WhoSwitch from './components/WhoSwitch'
 import { requireAdmin } from './require-admin'
 import styles from './activity.module.css'
 
@@ -32,7 +34,7 @@ export const metadata: Metadata = {
 }
 
 interface Props {
-  searchParams: Promise<{ periode?: string }>
+  searchParams: Promise<{ periode?: string; qui?: string }>
 }
 
 const countOf = (tallies: readonly { type: string; count: number }[], type: string): number =>
@@ -40,19 +42,22 @@ const countOf = (tallies: readonly { type: string; count: number }[], type: stri
 
 /** The home of the admin space: what was done over a period, by whom, and what waits */
 export default async function AdminActivityPage({ searchParams }: Props) {
-  await requireAdmin()
+  const reader = await requireAdmin()
 
-  const period = parseActivityPeriod((await searchParams).periode)
+  const { period, withoutMe } = parseActivityView(await searchParams)
   const today = new Date()
   const from = periodStart(period, today)
-  const pulse = await Effect.runPromise(loadActivityPulse(from))
+  const pulse = await Effect.runPromise(
+    loadActivityPulse({ from, exceptActorId: withoutMe ? reader.id : null }),
+  )
 
   const last = dayKey(today)
   // The whole history starts on the day of its first act; an empty journal starts today
   const first = from ?? pulse.firstDay ?? last
   const series = dailySeries(pulse.statementsByDay, first, last)
+  const who = withoutMe ? OTHERS : EVERYONE
   const roster = rosterOf(
-    pulse.accounts,
+    withoutMe ? pulse.accounts.filter(({ id }) => id !== reader.id) : pulse.accounts,
     { counts: pulse.actorCounts, lastActs: [], dayCounts: [] },
     { first, last },
   )
@@ -90,7 +95,16 @@ export default async function AdminActivityPage({ searchParams }: Props) {
           />
         }
       >
-        <PeriodSwitch period={period} hrefOf={activityHref} />
+        <div className={styles.switches}>
+          <PeriodSwitch
+            period={period}
+            hrefOf={(each) => activityHref({ period: each, withoutMe })}
+          />
+          <WhoSwitch
+            withoutMe={withoutMe}
+            hrefOf={(each) => activityHref({ period, withoutMe: each })}
+          />
+        </div>
       </PageHero>
 
       <ContentWithSidebar
@@ -109,18 +123,19 @@ export default async function AdminActivityPage({ searchParams }: Props) {
               flags={countOf(pulse.tallies, 'Flagged')}
               invitations={pulse.invitations.length}
               period={period}
+              who={who}
             />
           </>
         }
       >
         <div className={styles.blocks}>
-          <StatementsByDay series={series} />
+          <StatementsByDay series={series} who={who} />
           <section className={styles.card}>
             <h2 className={styles.title}>Ce qui a été fait</h2>
             {deeds.length === 0 ? (
               <p className={styles.empty}>Aucun acte sur la période.</p>
             ) : (
-              <DeedsTable rows={deeds} />
+              <DeedsTable rows={deeds} within={{ who }} />
             )}
           </section>
           <BusiestSubjects subjects={pulse.subjects} />

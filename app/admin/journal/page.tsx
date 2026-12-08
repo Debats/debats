@@ -37,10 +37,12 @@ const HEAVIEST_DAYS = 5
 
 /** The journal of the admin space: every act of contribution, the most recent first */
 export default async function AdminJournalPage({ searchParams }: Props) {
-  await requireAdmin()
+  const reader = await requireAdmin()
 
   const view = parseJournalView(await searchParams)
-  const journal = await Effect.runPromise(loadJournalPage(createAdminSupabaseClient(), view))
+  const journal = await Effect.runPromise(
+    loadJournalPage(createAdminSupabaseClient(), view, reader.id),
+  )
 
   const names = new Map(journal.accounts.map(({ id, name }) => [id, name]))
   const total = journal.days.reduce((sum, { count }) => sum + count, 0)

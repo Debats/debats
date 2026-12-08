@@ -14,16 +14,22 @@ const SUBJECTS_RANKED = 10
 
 /**
  * Everything the home of the admin space reads, in one Effect the page runs
- * once: the acts since a day of the site (the whole journal without), and
- * what waits whatever the period.
+ * once: the acts since a day of the site (the whole journal without), those
+ * of one contributor left out when asked, and what waits whatever the period.
  */
-export const loadActivityPulse = (from: string | null) =>
+export const loadActivityPulse = ({
+  from,
+  exceptActorId = null,
+}: {
+  from: string | null
+  exceptActorId?: string | null
+}) =>
   Effect.all(
     {
-      tallies: tallyActs({ from }),
-      statementsByDay: countActsByDay({ from, types: ['StatementAdded'] }),
-      actorCounts: countActsByActor({ from }),
-      subjects: busiestSubjects({ from }, SUBJECTS_RANKED),
+      tallies: tallyActs({ from, exceptActorId }),
+      statementsByDay: countActsByDay({ from, exceptActorId, types: ['StatementAdded'] }),
+      actorCounts: countActsByActor({ from, exceptActorId }),
+      subjects: busiestSubjects({ from, exceptActorId }, SUBJECTS_RANKED),
       firstDay: firstActDay(),
       accounts: loadAccounts(),
       backlog: loadDraftBacklog(),

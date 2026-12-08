@@ -5,6 +5,7 @@ import {
   chartBuckets,
   quietDays,
 } from '../../../domain/read-models/activity-period'
+import { Who } from '../../../domain/read-models/activity-who'
 import { journalHref } from '../../../domain/read-models/journal'
 import { dayNamed } from '../../../domain/value-objects/day'
 import DayBars from '../../../components/charts/DayBars'
@@ -16,13 +17,14 @@ import styles from './StatementsByDay.module.css'
 interface StatementsByDayProps {
   /** Chaque jour de la période, du premier au dernier */
   series: DayCount[]
+  who: Who
 }
 
 const statements = (count: number) =>
   `${counted(count)} ${plural(count, 'prise de position', 'prises de position')}`
 
 /** Les prises de position publiées, jour après jour, et le jour qui en a reçu le plus. */
-export default function StatementsByDay({ series }: StatementsByDayProps) {
+export default function StatementsByDay({ series, who }: StatementsByDayProps) {
   // A period that holds no day at all: a first act dated after today
   if (series.length === 0) return null
 
@@ -45,7 +47,7 @@ export default function StatementsByDay({ series }: StatementsByDayProps) {
         <p className={styles.reading}>
           Jour le plus chargé :{' '}
           <Link
-            href={journalHref({ day: busiest.day, object: 'statement', deed: 'added' })}
+            href={journalHref({ day: busiest.day, object: 'statement', deed: 'added', who })}
             className={styles.link}
           >
             {formatWeekday(dayNamed(busiest.day))}

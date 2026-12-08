@@ -1,4 +1,5 @@
 import { ObjectDeeds, objectLabel } from '../../../../domain/read-models/activity-catalog'
+import { one } from '../../../../domain/read-models/activity-who'
 import { RosterRow, activeDays } from '../../../../domain/read-models/contributor-roster'
 import { journalHref } from '../../../../domain/read-models/journal'
 import ActionLink from '../../../../components/ui/ActionLink'
@@ -59,14 +60,14 @@ export default function ContributorPanel({
             links={deeds.map((row) => ({
               key: row.object,
               label: objectLabel(row.object),
-              href: journalHref({ actorId: contributor.id, object: row.object }),
+              href: journalHref({ who: one(contributor.id), object: row.object }),
               count: row.total,
             }))}
           />
         </div>
       )}
 
-      <ActionLink href={journalHref({ actorId: contributor.id })} quiet>
+      <ActionLink href={journalHref({ who: one(contributor.id) })} quiet>
         Son journal, acte par acte
       </ActionLink>
     </section>

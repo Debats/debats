@@ -1,6 +1,7 @@
 import { Effect, pipe } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { actTypes } from '../../domain/read-models/activity-catalog'
+import { actorsOf } from '../../domain/read-models/activity-who'
 import {
   ACTS_PER_PAGE,
   JournalDay,
@@ -17,14 +18,15 @@ import { loadAccounts } from './contributor-accounts'
 import { describeActs, loadActsOfDays, loadActsPage, loadGrantsAround } from './journal'
 
 /** The acts a view keeps, whatever the day */
-const scopeOf = (view: JournalView): ActScope => ({
-  actorId: view.actorId,
+const scopeOf = (view: JournalView, readerId: string): ActScope => ({
+  ...actorsOf(view.who, readerId),
   types: actTypes({ object: view.object, deed: view.deed }),
 })
 
 /** The days a view shows, the acts it reads line by line, and whether more are left */
 const shownBy = (
   view: JournalView,
+  scope: ActScope,
   days: JournalDay[],
 ): { shown: JournalDay[]; more: boolean; acts: Effect.Effect<RecordedAct[], DatabaseError> } => {
   if (view.day) {
@@ -35,7 +37,7 @@ const shownBy = (
       shown,
       more: (shown[0]?.count ?? 0) > read,
       acts: loadActsPage(
-        { ...scopeOf(view), from: view.day, to: view.day },
+        { ...scope, from: view.day, to: view.day },
         { offset: read - ACTS_PER_PAGE, limit: ACTS_PER_PAGE },
       ),
     }
@@ -46,7 +48,7 @@ const shownBy = (
     more: page.more,
     // A folded day says what it holds and opens alone: its acts are not read here
     acts: loadActsOfDays(
-      scopeOf(view),
+      scope,
       page.days.filter(({ folded }) => !folded).map(({ day }) => day),
     ),
   }
@@ -57,15 +59,15 @@ const shownBy = (
  * of the view with what it holds, the days shown, and the entries of those
  * read line by line — who did what, on what, and what it earned.
  */
-export const loadJournalPage = (supabase: SupabaseClient, view: JournalView) =>
+export const loadJournalPage = (supabase: SupabaseClient, view: JournalView, readerId: string) =>
   pipe(
     Effect.all(
-      { tallies: tallyActsByDay(scopeOf(view)), accounts: loadAccounts() },
+      { tallies: tallyActsByDay(scopeOf(view, readerId)), accounts: loadAccounts() },
       { concurrency: 'unbounded' },
     ),
     Effect.flatMap(({ tallies, accounts }) => {
       const days = journalDays(tallies)
-      const { shown, more, acts } = shownBy(view, days)
+      const { shown, more, acts } = shownBy(view, scopeOf(view, readerId), days)
       return pipe(
         acts,
         Effect.flatMap((recorded) =>

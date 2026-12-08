@@ -6,6 +6,7 @@ import {
   chartBuckets,
   dailySeries,
   parseActivityPeriod,
+  parseActivityView,
   periodQuery,
   periodStart,
   quietDays,
@@ -29,8 +30,24 @@ describe('the period of the activity', () => {
   })
 
   it('leads to the home of the admin space, read over the period', () => {
-    expect(activityHref('month')).toBe('/admin')
-    expect(activityHref('week')).toBe('/admin?periode=7j')
+    expect(activityHref({ period: 'month', withoutMe: false })).toBe('/admin')
+    expect(activityHref({ period: 'week', withoutMe: false })).toBe('/admin?periode=7j')
+  })
+
+  it('reads everyone unless the address leaves out who reads it', () => {
+    expect(parseActivityView({})).toEqual({ period: 'month', withoutMe: false })
+    expect(parseActivityView({ qui: 'personne' }).withoutMe).toBe(false)
+    expect(parseActivityView({ periode: '7j', qui: 'sauf-moi' })).toEqual({
+      period: 'week',
+      withoutMe: true,
+    })
+  })
+
+  it('writes an address that reads back as the same view', () => {
+    expect(activityHref({ period: 'month', withoutMe: true })).toBe('/admin?qui=sauf-moi')
+    expect(activityHref({ period: 'all', withoutMe: true })).toBe(
+      '/admin?periode=tout&qui=sauf-moi',
+    )
   })
 
   it('ends a sentence', () => {

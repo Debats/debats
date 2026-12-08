@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { EVERYONE, OTHERS, one } from './activity-who'
 import {
   ACTS_PER_PAGE,
   DAYS_PER_PAGE,
@@ -33,7 +34,7 @@ const act = (id: number, at: string, overrides: Partial<RecordedAct> = {}): Reco
 describe('the view of the journal', () => {
   it('shows everything on its first page when the address says nothing', () => {
     expect(parseJournalView({})).toEqual({
-      actorId: null,
+      who: EVERYONE,
       object: null,
       deed: null,
       day: null,
@@ -50,18 +51,19 @@ describe('the view of the journal', () => {
         jour: '2026-11-24',
         page: '3',
       }),
-    ).toEqual({ actorId: ALMA, object: 'statement', deed: 'added', day: '2026-11-24', page: 3 })
+    ).toEqual({
+      who: one(ALMA),
+      object: 'statement',
+      deed: 'added',
+      day: '2026-11-24',
+      page: 3,
+    })
   })
 
   it('ignores what it cannot read', () => {
     expect(
       parseJournalView({ quoi: 'licornes', acte: 'miracles', jour: 'hier', page: '-2' }),
-    ).toEqual({ actorId: null, object: null, deed: null, day: null, page: 1 })
-  })
-
-  it('reads nobody in what is not the id of a contributor: it would reach the database', () => {
-    expect(parseJournalView({ qui: 'alma' }).actorId).toBeNull()
-    expect(parseJournalView({ qui: "x' OR 1=1 --" }).actorId).toBeNull()
+    ).toEqual({ who: EVERYONE, object: null, deed: null, day: null, page: 1 })
   })
 
   it('refuses a day that is no day of the calendar', () => {
@@ -86,9 +88,16 @@ describe('the view of the journal', () => {
     expect(parseJournalView(params)).toEqual(view)
   })
 
+  it('reads everyone but who reads the journal, and writes it back', () => {
+    const view = parseJournalView({ qui: 'sauf-moi', quoi: 'sujets' })
+
+    expect(view.who).toEqual(OTHERS)
+    expect(journalHref(view)).toBe('/admin/journal?qui=sauf-moi&quoi=sujets')
+  })
+
   it('writes nothing for what is not chosen, nor for the first page', () => {
     expect(journalHref({})).toBe('/admin/journal')
-    expect(journalHref({ actorId: 'alma', page: 1 })).toBe('/admin/journal?qui=alma')
+    expect(journalHref({ who: EVERYONE, page: 1 })).toBe('/admin/journal')
   })
 })
 

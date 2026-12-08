@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { one } from '../../../../domain/read-models/activity-who'
 import { EntityCard } from '../../../../domain/read-models/flag-queue'
 import { JournalEntry, JournalView, journalHref } from '../../../../domain/read-models/journal'
 import { counted } from '../../../../lib/count'
@@ -33,7 +34,7 @@ export default function EntryRow({ entry, actorName, cards, view }: EntryRowProp
         <p className={styles.who}>
           {entry.actorId && actorName ? (
             <Link
-              href={journalHref({ ...view, actorId: entry.actorId, page: 1 })}
+              href={journalHref({ ...view, who: one(entry.actorId), page: 1 })}
               className={styles.name}
             >
               {actorName}
