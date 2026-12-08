@@ -18,7 +18,7 @@ Débats est un projet francophone et participatif qui vise à créer une platefo
 - **Sujet** : un sujet de débat (ex : « Immigration », « Écologie », « Retraites »)
 - **Position** : l'une des positions possibles sur un sujet
 - **Personnalité** : une personnalité publique (politique, intellectuel·le, dirigeant·e d'institution, porte-parole d'organisation…). Critère de notoriété : elle doit avoir fait l'objet d'au moins deux publications dans des sources indépendantes et fiables (inspiré des [critères d'admissibilité Wikipedia](https://fr.wikipedia.org/wiki/Wikip%C3%A9dia:Notori%C3%A9t%C3%A9_des_personnes)). La page Wikipedia n'est pas obligatoire
-- **Organisation** : un parti, une ONG, un syndicat, une entreprise, un lobby, un groupement économique, une association ou un collectif qui prend part au débat public. Même critère de notoriété que les personnalités
+- **Organisation** : un parti, un syndicat, une entreprise, une fédération d'entreprises, une association, un collectif, une institution, une collectivité locale, un think tank, un média ou une organisation religieuse qui prend part au débat public. Même critère de notoriété que les personnalités
 - **Prise de position** : ce qu'une personnalité ou une organisation a concrètement défendu sur un sujet, à une date donnée. Une personnalité peut changer de position au fil du temps
 - **Preuve** : la source d'une prise de position (citation, article, vidéo, discours). Toute prise de position en demande au moins une
 - **Argument** : un raisonnement avancé dans un débat, partagé par tout le site comme une étiquette et mobilisé par les prises de position. « Dignité de la personne » mobilisé sur deux sujets est un seul argument

@@ -50,7 +50,7 @@ describe('Organisation entity', () => {
   describe('pluralTypeInSentence', () => {
     it('lowercases the label', () => {
       expect(pluralTypeInSentence('political_party')).toBe('partis politiques')
-      expect(pluralTypeInSentence('business_group')).toBe('groupements économiques')
+      expect(pluralTypeInSentence('business_group')).toBe("fédérations d'entreprises")
       expect(pluralTypeInSentence('think_tank')).toBe('think tanks')
     })
   })
@@ -66,7 +66,7 @@ describe('Organisation entity', () => {
   describe('parseOrganisationTypeSlug', () => {
     it('names each type in a readable URL', () => {
       expect(ORGANISATION_TYPE_SLUGS.political_party).toBe('partis-politiques')
-      expect(ORGANISATION_TYPE_SLUGS.business_group).toBe('groupements-economiques')
+      expect(ORGANISATION_TYPE_SLUGS.business_group).toBe('federations-d-entreprises')
       expect(ORGANISATION_TYPE_SLUGS.local_authority).toBe('collectivites-locales')
       expect(ORGANISATION_TYPE_SLUGS.media).toBe('medias')
       expect(ORGANISATION_TYPE_SLUGS.religious_organisation).toBe('organisations-religieuses')
