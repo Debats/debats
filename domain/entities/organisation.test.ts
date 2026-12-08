@@ -59,6 +59,10 @@ describe('Organisation entity', () => {
     expect(parseOrganisationType('ngo')).toBeNull()
   })
 
+  it('knows no lobby: influencing a decision is what an organisation does, not what it is', () => {
+    expect(parseOrganisationType('lobby')).toBeNull()
+  })
+
   describe('parseOrganisationTypeSlug', () => {
     it('names each type in a readable URL', () => {
       expect(ORGANISATION_TYPE_SLUGS.political_party).toBe('partis-politiques')
