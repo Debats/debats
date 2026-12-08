@@ -122,8 +122,13 @@ export default async function FigureDetail({ slug, activeTab, viewParams }: Figu
   const affiliations = figureAffiliations(memberships, today)
   const canEdit = !!contributor && canPerform(contributor.reputation, 'edit_personality')
   const canAffiliate = !!contributor && canPerform(contributor.reputation, 'add_membership')
+  const canAssignOccupations =
+    !!contributor && canPerform(contributor.reputation, 'assign_occupation')
   const adminActions = [
     ...(canEdit ? [{ label: 'Modifier', icon: '✎', href: `${figureHref(slug)}/modifier` }] : []),
+    ...(canAssignOccupations
+      ? [{ label: 'Métiers et fonctions', icon: '⚒', href: `${figureHref(slug)}/metiers` }]
+      : []),
     ...(canAffiliate
       ? [{ label: 'Affilier à une organisation', icon: '⌂', href: `${figureHref(slug)}/affilier` }]
       : []),

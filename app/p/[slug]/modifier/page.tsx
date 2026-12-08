@@ -11,11 +11,7 @@ import { reviewToEdit } from '../../../review-of'
 import ContentWithSidebar from '../../../../components/layout/ContentWithSidebar'
 import FormPageHeader from '../../../../components/layout/FormPageHeader'
 import EditPublicFigureForm from '../../../../components/figures/EditPublicFigureForm'
-import { createOccupationRepository } from '../../../../infra/database/occupation-repository-supabase'
-import { createOccupationFamilyRepository } from '../../../../infra/database/occupation-family-repository-supabase'
-import { groupOccupationsByFamily } from '../../../../domain/read-models/occupations'
 import { figureHref } from '../../../../domain/read-models/hrefs'
-import FigureOccupations from './FigureOccupations'
 
 interface PageProps {
   params: Promise<{ slug: string }>
@@ -41,22 +37,10 @@ export default async function EditPublicFigurePage({ params }: PageProps) {
 
   if (!figure) notFound()
 
-  const occupationRepo = createOccupationRepository(supabase)
-  const [families, allOccupations, figureOccupations, revision, review] = await Promise.all([
-    Effect.runPromise(createOccupationFamilyRepository(supabase).findAll()),
-    Effect.runPromise(occupationRepo.findAll()),
-    Effect.runPromise(occupationRepo.findByPublicFigureId(figure.id)),
+  const [revision, review] = await Promise.all([
     currentRevision(publicFigureStream(figure.id)),
     reviewToEdit(supabase, { type: 'public_figure', id: figure.id }, contributor.id),
   ])
-  const canAssignOccupations = canPerform(contributor.reputation, 'assign_occupation')
-  const occupationGroups = groupOccupationsByFamily(families, allOccupations).map(
-    ({ family, occupations }) => ({
-      id: family.id,
-      label: family.name,
-      options: occupations.map(({ id, name }) => ({ id, name })),
-    }),
-  )
 
   return (
     <ContentWithSidebar topMargin>
@@ -78,19 +62,6 @@ export default async function EditPublicFigurePage({ params }: PageProps) {
         initialWebsiteUrl={Option.isSome(figure.websiteUrl) ? figure.websiteUrl.value : ''}
         initialNotorietySources={figure.notorietySources}
       />
-
-      {canAssignOccupations && (
-        <FigureOccupations
-          figureId={figure.id}
-          figureSlug={figure.slug}
-          revision={revision}
-          groups={occupationGroups}
-          initialAssignments={figureOccupations.map(({ occupation, current }) => ({
-            occupationId: occupation.id,
-            current,
-          }))}
-        />
-      )}
     </ContentWithSidebar>
   )
 }

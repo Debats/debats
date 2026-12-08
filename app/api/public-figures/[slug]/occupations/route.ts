@@ -14,7 +14,7 @@ const FIELDS: ReadonlySet<string> = new Set(['occupations'])
 
 /**
  * Sets the occupations a public figure holds, the whole list at once as the
- * selector of `/p/<slug>/modifier` does: what is not sent is no longer held.
+ * selector of `/p/<slug>/metiers` does: what is not sent is no longer held.
  * Names are matched against the closed list; a name outside it refuses the
  * whole call. Body: `{ "occupations": ["Député·e", { "name": "Ministre", "current": false }] }`.
  */

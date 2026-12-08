@@ -76,11 +76,9 @@ export default function FigureOccupations({
 
   return (
     <section className={styles.section}>
-      <h2 className={styles.title}>Métiers et fonctions</h2>
       <p className={styles.hint}>
-        Ce que la personnalité est ou a été dans le débat public. Cochez un métier, puis dites s’il
-        est encore d’actualité. Enregistré à chaque clic ; la liste se complète depuis la page des
-        métiers.
+        Cochez un métier, puis dites s’il est encore d’actualité. Enregistré à chaque clic ; la
+        liste se complète depuis la page des métiers.
       </p>
       {error && <FormError message={error} />}
       <TagSelector
