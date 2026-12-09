@@ -53,21 +53,24 @@ export async function loadBrandMark(): Promise<string> {
  */
 const EMBEDDABLE_FORMATS: ReadonlyArray<ImageFormat> = ['jpeg', 'png']
 
-/**
- * Un logo est optionnel : son absence est normale. Un avatar est obligatoire à
- * la création d'une personnalité : s'il manque, la donnée est en défaut et il
- * faut le savoir.
- */
-type Presence = 'required' | 'optional'
+/** Le stockage répond 400 à un objet absent : seul le code du corps le distingue d'un bucket absent. */
+async function isMissingObject(res: Response): Promise<boolean> {
+  try {
+    const body: unknown = await res.json()
+    return typeof body === 'object' && body !== null && 'code' in body && body.code === 'NoSuchKey'
+  } catch {
+    return false
+  }
+}
 
-/** Télécharge un objet public du stockage, ou null s'il est hors d'atteinte. */
-async function fetchStorageObject(path: string, presence: Presence): Promise<Buffer | null> {
+/** Télécharge un objet public du stockage, ou null s'il est absent ou hors d'atteinte. */
+async function fetchStorageObject(path: string): Promise<Buffer | null> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://127.0.0.1:64321'
   try {
     const res = await fetch(`${supabaseUrl}/storage/v1/object/public/${path}`)
     if (res.ok) return Buffer.from(await res.arrayBuffer())
 
-    if (res.status !== 404 || presence === 'required') {
+    if (!(await isMissingObject(res))) {
       Sentry.captureException(new Error(`OpenGraph image unavailable (${res.status}): ${path}`))
     }
     return null
@@ -86,8 +89,8 @@ async function fetchStorageObject(path: string, presence: Presence): Promise<Buf
  * amputée d'un avatar vaut mieux qu'une route en erreur. Tout ce qui n'est pas
  * une absence légitime part dans Sentry.
  */
-async function loadStorageImage(path: string, presence: Presence): Promise<string | null> {
-  const buffer = await fetchStorageObject(path, presence)
+async function loadStorageImage(path: string): Promise<string | null> {
+  const buffer = await fetchStorageObject(path)
   if (buffer === null) return null
 
   const format = detectImageFormat(buffer)
@@ -101,11 +104,9 @@ async function loadStorageImage(path: string, presence: Presence): Promise<strin
   return `data:${imageMimeType(format)};base64,${buffer.toString('base64')}`
 }
 
-/** L'avatar d'une personnalité, ou null s'il est illisible. */
-export const loadAvatar = (slug: string) => loadStorageImage(`avatars/${slug}.jpg`, 'required')
+export const loadAvatar = (slug: string) => loadStorageImage(`avatars/${slug}.jpg`)
 
-/** Le logo d'une organisation, ou null si elle n'en a pas. */
-export const loadLogo = (slug: string) => loadStorageImage(`logos/${slug}.png`, 'optional')
+export const loadLogo = (slug: string) => loadStorageImage(`logos/${slug}.png`)
 
 export function truncate(text: string, max: number): string {
   return text.length > max ? text.slice(0, max - 3) + '…' : text

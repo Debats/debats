@@ -19,6 +19,17 @@ const respondWith = (bytes: Uint8Array, status = 200) =>
     arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length),
   })
 
+const respondWithStorageError = (status: number, body: Record<string, string>) =>
+  vi.fn().mockResolvedValue({ ok: false, status, json: async () => body })
+
+const respondObjectNotFound = () =>
+  respondWithStorageError(400, {
+    statusCode: '404',
+    error: 'not_found',
+    message: 'Object not found',
+    code: 'NoSuchKey',
+  })
+
 const declaredMimeType = (dataUri: string) => dataUri.slice('data:'.length, dataUri.indexOf(';'))
 
 describe('loadAvatar', () => {
@@ -58,15 +69,53 @@ describe('loadAvatar', () => {
     expect(captureException).toHaveBeenCalledOnce()
   })
 
-  it('should report a missing avatar, since every figure must have one', async () => {
-    vi.stubGlobal('fetch', respondWith(new Uint8Array(), 404))
+  it('should stay quiet when a figure simply has no avatar', async () => {
+    vi.stubGlobal('fetch', respondObjectNotFound())
 
-    expect(await loadAvatar('unknown')).toBeNull()
+    expect(await loadAvatar('sans-photo')).toBeNull()
+    expect(captureException).not.toHaveBeenCalled()
+  })
+
+  it('should report a missing bucket, which the storage also calls a 404', async () => {
+    vi.stubGlobal(
+      'fetch',
+      respondWithStorageError(400, {
+        statusCode: '404',
+        error: 'Bucket not found',
+        message: 'Bucket not found',
+        code: 'NoSuchBucket',
+      }),
+    )
+
+    expect(await loadAvatar('whoever')).toBeNull()
+    expect(captureException).toHaveBeenCalledOnce()
+  })
+
+  it('should report a storage error whose body cannot be read', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 400,
+        json: async () => {
+          throw new SyntaxError('Unexpected token')
+        },
+      }),
+    )
+
+    expect(await loadAvatar('whoever')).toBeNull()
     expect(captureException).toHaveBeenCalledOnce()
   })
 
   it('should report a storage failure instead of hiding it', async () => {
-    vi.stubGlobal('fetch', respondWith(new Uint8Array(), 500))
+    vi.stubGlobal(
+      'fetch',
+      respondWithStorageError(500, {
+        statusCode: '500',
+        error: 'internal',
+        message: 'Internal Server Error',
+      }),
+    )
 
     expect(await loadAvatar('whoever')).toBeNull()
     expect(captureException).toHaveBeenCalledOnce()
@@ -93,7 +142,7 @@ describe('loadLogo', () => {
   })
 
   it('should stay quiet when an organisation simply has no logo', async () => {
-    vi.stubGlobal('fetch', respondWith(new Uint8Array(), 404))
+    vi.stubGlobal('fetch', respondObjectNotFound())
 
     expect(await loadLogo('un-parti-sans-logo')).toBeNull()
     expect(captureException).not.toHaveBeenCalled()
