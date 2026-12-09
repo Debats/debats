@@ -7,6 +7,7 @@ Sentry.init({
   replaysOnErrorSampleRate: 1.0,
   replaysSessionSampleRate: 0,
   integrations: [Sentry.replayIntegration()],
+  ignoreErrors: [/__firefox__/],
 })
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart
