@@ -6,15 +6,13 @@ import * as Sentry from '@sentry/nextjs'
 import Button from '../../../../components/ui/Button'
 import { JointDeclarationDraft } from '../../../../domain/read-models/joint-declaration-draft'
 import { plural } from '../../../../lib/plural'
-import {
-  DeclarationReviewResult,
-  rejectDraftedDeclarationAction,
-  sendBackDraftedDeclarationAction,
-  validateDraftedDeclarationAction,
-} from '../../../actions/review-drafted-declaration'
+import { rejectDraftAction, requestRevisionAction } from '../../../actions/reject-draft-action'
+import { ActionResult, validateDraftAction } from '../../../actions/validate-draft-action'
 import RejectForm from '../../drafts/RejectForm'
 import DraftedPositionRow from './DraftedPositionRow'
 import DraftedSignatoryRow from './DraftedSignatoryRow'
+import ReviewProgress from './ReviewProgress'
+import { InTurnReview, reviewInTurn } from './review-in-turn'
 import styles from './DraftedDeclarationCard.module.css'
 
 interface DraftedDeclarationCardProps {
@@ -34,31 +32,28 @@ export default function DraftedDeclarationCard({
   children,
 }: DraftedDeclarationCardProps) {
   const router = useRouter()
-  const [isPending, setIsPending] = useState(false)
+  const [progress, setProgress] = useState<{ settled: number; total: number }>()
+  const isPending = progress !== undefined
   const [error, setError] = useState<string>()
   const [showReturnForm, setShowReturnForm] = useState(false)
   const { positions, signatories, items } = declaration
-  const draftIds = items.map(({ draft }) => draft.id)
 
-  /* Ce qui a été traité avant un refus le reste : la page relit dans tous les cas */
   const review = useCallback(
-    async (action: () => Promise<DeclarationReviewResult>) => {
+    async (reviewDraft: (draftId: string) => Promise<ActionResult>) => {
+      const draftIds = items.map(({ draft }) => draft.id)
+      const total = draftIds.length
       setError(undefined)
-      setIsPending(true)
+      setProgress({ settled: 0, total })
       try {
-        const result = await action()
-        if (!result.success) {
-          const stopped = items.find(({ draft }) => draft.id === result.stoppedAt)?.draft
-          const where = stopped ? ` (${stopped.author.name} sur « ${stopped.subjectTitle} »)` : ''
-          setError(
-            `${result.settled} ${plural(result.settled, 'brouillon traité', 'brouillons traités')} sur ${items.length}, puis un refus${where} : ${result.error}`,
-          )
-        }
+        const result = await reviewInTurn(draftIds, reviewDraft, {
+          onSettled: (settled) => setProgress({ settled, total }),
+        })
+        if (result.outcome !== 'done') setError(stoppedReview(result, items, total))
       } catch (err) {
-        Sentry.captureException(err, { extra: { draftIds: items.map(({ draft }) => draft.id) } })
+        Sentry.captureException(err, { extra: { draftIds } })
         setError('Une erreur inattendue est survenue.')
       }
-      setIsPending(false)
+      setProgress(undefined)
       router.refresh()
     },
     [items, router],
@@ -115,7 +110,7 @@ export default function DraftedDeclarationCard({
       <div className={styles.actions}>
         <Button
           size="small"
-          onClick={() => void review(() => validateDraftedDeclarationAction(draftIds))}
+          onClick={() => void review(validateDraftAction)}
           disabled={!declaration.canValidate || isPending}
         >
           {isPending ? 'Validation…' : 'Valider la déclaration commune'}
@@ -132,14 +127,14 @@ export default function DraftedDeclarationCard({
 
       {showReturnForm && (
         <RejectForm
-          onReject={(note) => review(() => rejectDraftedDeclarationAction(draftIds, note))}
-          onRequestRevision={(note) =>
-            review(() => sendBackDraftedDeclarationAction(draftIds, note))
-          }
+          onReject={(note) => review((draftId) => rejectDraftAction(draftId, note))}
+          onRequestRevision={(note) => review((draftId) => requestRevisionAction(draftId, note))}
           onCancel={() => setShowReturnForm(false)}
           disabled={isPending}
         />
       )}
+
+      {progress && <ReviewProgress settled={progress.settled} total={progress.total} />}
 
       {error && <p className={styles.error}>{error}</p>}
 
@@ -151,4 +146,18 @@ export default function DraftedDeclarationCard({
       </details>
     </article>
   )
+}
+
+function stoppedReview(
+  result: Exclude<InTurnReview, { outcome: 'done' }>,
+  items: JointDeclarationDraft['items'],
+  total: number,
+): string {
+  const treated = `${result.settled} ${plural(result.settled, 'brouillon traité', 'brouillons traités')} sur ${total}`
+  if (result.outcome === 'cut') {
+    return `${treated}, puis la connexion a été perdue : relance pour traiter les autres.`
+  }
+  const stopped = items.find(({ draft }) => draft.id === result.stoppedAt)?.draft
+  const where = stopped ? ` (${stopped.author.name} sur « ${stopped.subjectTitle} »)` : ''
+  return `${treated}, puis un refus${where} : ${result.error}`
 }

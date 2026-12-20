@@ -119,6 +119,22 @@
   margin-top: 6px;
 }
 
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.progressBar {
+  flex: 1;
+}
+
+.progressCount {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
 .error {
   font-family: var(--font-sans);
   font-size: 13px;
