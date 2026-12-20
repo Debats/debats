@@ -23,7 +23,7 @@
   white-space: pre-line;
 }
 
-/* A review decision the site relayed to the agent: neither bubble, a note in the margin of the thread */
+/* What the site told the agent, a review decision or a notice to every chantier: neither bubble, a note in the margin of the thread */
 .review {
   composes: meta from '../../../../styles/text.module.css';
   align-self: flex-end;

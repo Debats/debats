@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ChantierMessageRole } from '../entities/chantier'
 import {
   CONTEXT_WORTH_REDUCING,
   HANDOVER_MAX_CHARS,
@@ -7,7 +8,7 @@ import {
   handoverOf,
 } from './chantier-context'
 
-const said = (role: 'person' | 'agent' | 'review', text: string) => ({ role, text })
+const said = (role: ChantierMessageRole, text: string) => ({ role, text })
 
 describe('contextWorthReducing', () => {
   it('holds from the threshold on', () => {
@@ -39,6 +40,15 @@ describe('handoverOf', () => {
         said('review', 'Relecture : brouillon validé.'),
       ]),
     ).toBe('Vous : Douze brouillons postés.')
+  })
+
+  it('leaves the notices of the site out: the new session hears its rules otherwise', () => {
+    expect(
+      handoverOf([
+        said('site', 'Message du site : proposez vos leçons.'),
+        said('agent', 'Deux leçons proposées.'),
+      ]),
+    ).toBe('Vous : Deux leçons proposées.')
   })
 
   it('has nothing to hand over from a thread where nobody spoke', () => {

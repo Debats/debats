@@ -57,8 +57,8 @@ export type Chantier = {
   updatedAt: Date
 }
 
-/** Who speaks in the thread: the person, the agent, or the site relaying a review decision */
-export type ChantierMessageRole = 'person' | 'agent' | 'review'
+/** Who speaks in the thread: the person, the agent, the site relaying a review decision, or the site telling every agent what changed */
+export type ChantierMessageRole = 'person' | 'agent' | 'review' | 'site'
 
 export type ChantierMessage = {
   id: string

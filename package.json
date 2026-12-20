@@ -24,6 +24,8 @@
     "import:content:production": "node --env-file=.env.production --import tsx scripts/import-content.ts",
     "chantiers:adopt": "node --env-file=.env.local --import tsx scripts/adopt-chantiers.ts",
     "chantiers:adopt:production": "node --env-file=.env.production --import tsx scripts/adopt-chantiers.ts",
+    "chantiers:announce-lessons": "node --env-file=.env.local --import tsx scripts/announce-chantier-lessons.ts",
+    "chantiers:announce-lessons:production": "node --env-file=.env.production --import tsx scripts/announce-chantier-lessons.ts",
     "chantier:setup": "node --env-file=.env.local --import tsx scripts/chantier-agent-setup.ts",
     "chantier:setup:production": "node --env-file=.env.production --import tsx scripts/chantier-agent-setup.ts",
     "verify:drafts": "node --env-file=.env.local --import tsx scripts/verify-drafts.ts",

@@ -111,7 +111,7 @@ export default function ChantierDialogue({
           <p key={message.id} className={styles.person}>
             {message.text}
           </p>
-        ) : message.role === 'review' ? (
+        ) : message.role === 'review' || message.role === 'site' ? (
           <p key={message.id} className={styles.review}>
             {message.text}
           </p>

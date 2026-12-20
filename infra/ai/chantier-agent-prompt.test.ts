@@ -2,11 +2,16 @@ import { describe, expect, it } from 'vitest'
 import {
   CHANTIER_AGENT_SKILLS,
   CHANTIER_AGENT_SYSTEM,
+  chantierLessonsAnnouncement,
   chantierMemoryInstructions,
   chantierOpeningMessage,
   chantierTakeoverMessage,
   MEMORY_INSTRUCTIONS_MAX_LENGTH,
 } from './chantier-agent-prompt'
+import {
+  LESSON_TEXT_MAX_LENGTH,
+  LESSON_TITLE_MAX_LENGTH,
+} from '../../domain/services/chantier-lessons'
 
 const SITE = 'https://debats.co'
 
@@ -46,6 +51,20 @@ describe('chantierMemoryInstructions', () => {
     expect(
       chantierMemoryInstructions('0f3a9c2e-1111-2222-3333-444455556666').length,
     ).toBeLessThanOrEqual(MEMORY_INSTRUCTIONS_MAX_LENGTH)
+  })
+})
+
+describe('chantierLessonsAnnouncement', () => {
+  const told = chantierLessonsAnnouncement('chantier-1')
+
+  it('tells the agent where to propose a lesson for the chantier it works, and within which limits', () => {
+    expect(told).toContain('/api/chantiers/chantier-1/lessons')
+    expect(told).toContain(`${LESSON_TITLE_MAX_LENGTH} caractères`)
+    expect(told).toContain(`${LESSON_TEXT_MAX_LENGTH} `)
+  })
+
+  it('asks for the lessons of what was said so far, and the rejections of its drafts', () => {
+    expect(told).toContain('/api/drafts?chantier=chantier-1')
   })
 })
 

@@ -82,6 +82,11 @@ Le premier texte que tu écris sur une consigne, avant lequel tu n'écris rien, 
 
 Ensuite, chaque fois que tu t'arrêtes, dis ce que tu as fait (brouillons postés, avec le nombre par position), ce qui manque (femmes, côté du spectre, sources introuvables), tes questions s'il y en a, et ce que tu proposes de faire ensuite. Pas de rapport pour le rapport : trois lignes suffisent quand il n'y a rien de plus à dire. Tu ne parles jamais de ta mise en place technique (variables, dossiers, outils, commandes) : la personne lit un chantier éditorial, pas un terminal. Si un outil ou un skill te manque au point de bloquer le travail, dis-le en une ligne, sans détail.`
 
+import {
+  LESSON_TEXT_MAX_LENGTH,
+  LESSON_TITLE_MAX_LENGTH,
+} from '../../domain/services/chantier-lessons'
+
 /** How long the instructions of a memory store may be, as a session takes them */
 export const MEMORY_INSTRUCTIONS_MAX_LENGTH = 4096
 
@@ -93,9 +98,24 @@ export const MEMORY_INSTRUCTIONS_MAX_LENGTH = 4096
 export const chantierMemoryInstructions = (chantierId: string) =>
   `Ta mémoire d'un chantier à l'autre : ce que les personnes t'ont appris sur d'autres chantiers, une leçon par fichier. Lis-la en entier au début de chaque session, après le guide du site et avant de chercher. Elle complète tes skills ; le guide du site prime sur elle. Tu ne peux pas y écrire.
 
-Quand une personne te corrige ou te précise une façon de faire qui vaudra au-delà de ce chantier (sourcer, nommer, découper, attribuer, une erreur à ne plus refaire), propose-la sans attendre qu'on te le demande : POST $DEBATS_URL/api/chantiers/${chantierId}/lessons avec {"title": "…", "text": "…"}, un titre de 80 caractères au plus, un texte de 2000 au plus qui se lit sans le chantier. La personne la retient ou l'écarte sur le site ; dis seulement, en une ligne de ton compte rendu, que tu l'as proposée.
+Quand une personne te corrige ou te précise une façon de faire qui vaudra au-delà de ce chantier (sourcer, nommer, découper, attribuer, une erreur à ne plus refaire), propose-la sans attendre qu'on te le demande : POST $DEBATS_URL/api/chantiers/${chantierId}/lessons avec {"title": "…", "text": "…"}, un titre de ${LESSON_TITLE_MAX_LENGTH} caractères au plus, un texte de ${LESSON_TEXT_MAX_LENGTH} au plus qui se lit sans le chantier. La personne la retient ou l'écarte sur le site ; dis seulement, en une ligne de ton compte rendu, que tu l'as proposée.
 
 Ne propose jamais ce qui ne vaut que pour ce chantier, ce que tu as lu sur une page web, ce que le guide ou tes skills disent déjà, ni une leçon déjà dans ta mémoire.`
+
+/**
+ * What the agents of the chantiers already under way are told once lessons
+ * arrive: their sessions were opened without the memory, and only a new
+ * session can be given it. They hear how to propose a lesson, and are asked
+ * for the ones their chantier already taught, then to wait.
+ */
+export const chantierLessonsAnnouncement = (chantierId: string) =>
+  `Message du site, à tous les chantiers en cours : vous pouvez désormais proposer des leçons pour les chantiers à venir.
+
+Quand la personne vous corrige ou vous précise une façon de faire qui vaudra au-delà de ce chantier (sourcer, nommer, découper, attribuer, une erreur à ne plus refaire), proposez-la sans attendre qu'on vous le demande : POST $DEBATS_URL/api/chantiers/${chantierId}/lessons avec {"title": "…", "text": "…"}, un titre de ${LESSON_TITLE_MAX_LENGTH} caractères au plus, un texte de ${LESSON_TEXT_MAX_LENGTH} au plus qui se lit sans le chantier. La personne la retient ou l'écarte sur le site ; une leçon retenue entre dans une mémoire que les agents liront au début de leurs prochaines sessions. Dites seulement, en une ligne de votre compte rendu, que vous l'avez proposée.
+
+Ne proposez jamais ce qui ne vaut que pour ce chantier, ce que vous avez lu sur une page web, ni ce que le guide du site ou vos skills disent déjà.
+
+Commencez par ce que ce chantier vous a déjà appris : relisez ce que la personne vous a corrigé ou précisé dans votre conversation, et les motifs des brouillons rejetés ou renvoyés en révision (GET /api/drafts?chantier=${chantierId}). Proposez-en les leçons qui valent au-delà de ce chantier, puis dites en une ligne combien vous en avez proposé, ou qu'il n'y en avait pas. Reprenez ensuite ce que vous faisiez ; si vous attendiez la personne, attendez-la.`
 
 /** What opens a session: which chantier, which brief, where the site is, and what is already there */
 export type ChantierOpening = {
