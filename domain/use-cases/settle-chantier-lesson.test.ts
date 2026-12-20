@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { Effect, Either, Layer } from 'effect'
-import { AgentMemory, Memory } from '../services/agent-memory'
+import { AgentMemory } from '../services/agent-memory'
 import { AgentUnavailable } from '../services/chantier-agent'
 import { memoryOf } from '../services/chantier-lessons'
+import { fakeMemory } from './agent-memory-test-helpers'
 import {
   aChantier,
   ADMIN,
@@ -18,22 +19,9 @@ import {
   settleChantierLessonUseCase,
 } from './settle-chantier-lesson'
 
-function fakeMemory(remember: Effect.Effect<void, AgentUnavailable> = Effect.void) {
-  const remembered: Memory[] = []
-  const memory: AgentMemory = {
-    remember: (written) =>
-      Effect.flatMap(remember, () =>
-        Effect.sync(() => {
-          remembered.push(written)
-        }),
-      ),
-  }
-  return { memory, remembered }
-}
-
 function setUp(remember?: Effect.Effect<void, AgentUnavailable>) {
   const chantiers = inMemoryChantiers([aChantier({ title: 'Éoliennes' })], [aLesson()])
-  const { memory, remembered } = fakeMemory(remember)
+  const { memory, remembered } = fakeMemory({ remember })
   const run = runWith(
     Layer.merge(
       chantierFakes(chantiers.repository, fakeAgent().agent),

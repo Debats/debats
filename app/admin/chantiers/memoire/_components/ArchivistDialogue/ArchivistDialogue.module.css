@@ -1,0 +1,56 @@
+.status {
+  composes: small from '../../../../../../styles/text.module.css';
+  margin: 0;
+}
+
+.error {
+  composes: small from '../../../../../../styles/text.module.css';
+  color: var(--signal);
+  margin: 0;
+}
+
+/* Under the composer: the way to start afresh */
+.fate {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+
+/* Above the composer: the lesson the next message is about */
+.focus {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px 0;
+}
+
+.focusTitle {
+  composes: small from '../../../../../../styles/text.module.css';
+  color: var(--ink);
+  min-width: 0;
+}
+
+.unfocus {
+  composes: meta from '../../../../../../styles/text.module.css';
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* In the dark sheet of a small screen */
+@media (max-width: 1023px) {
+  .status,
+  .unfocus {
+    color: var(--line-2);
+  }
+
+  .focusTitle {
+    color: var(--paper);
+  }
+}

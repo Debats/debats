@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isConnectionCut } from './connection-cut'
+import { isConnectionCut, SKIPPED, skippedWhenCut } from './connection-cut'
 
 describe('isConnectionCut', () => {
   it('knows a request that never got its answer', () => {
@@ -12,5 +12,16 @@ describe('isConnectionCut', () => {
       false,
     )
     expect(isConnectionCut('Failed to fetch')).toBe(false)
+  })
+})
+
+describe('skippedWhenCut', () => {
+  it('skips a reading the connection cut: the next one comes soon enough', () => {
+    expect(skippedWhenCut(new TypeError('Failed to fetch'))).toBe(SKIPPED)
+  })
+
+  it('lets an error of the server through', () => {
+    const error = new Error('An error occurred in the Server Components render.')
+    expect(() => skippedWhenCut(error)).toThrow(error)
   })
 })

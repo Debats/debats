@@ -1,0 +1,41 @@
+/*
+ * Not composed from the small recipe: its ink colour would win over the paper one, by stylesheet order.
+ * A dark surface around the thread sets --turn-person and --turn-note.
+ */
+.person {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  align-self: flex-end;
+  max-width: 90%;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: var(--turn-person, var(--ink));
+  color: var(--paper);
+  white-space: pre-line;
+}
+
+.assistant {
+  composes: small from '../../../styles/text.module.css';
+  color: var(--ink);
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background-color: var(--card);
+  white-space: pre-line;
+}
+
+/* Neither bubble: a note in the margin of the thread; not composed from meta, for the same reason as the person */
+.note {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  align-self: flex-end;
+  max-width: 90%;
+  margin: 0;
+  padding: 0 12px;
+  border-right: 2px solid var(--turn-note-rule, var(--line-2));
+  color: var(--turn-note, var(--ink-3));
+  text-align: right;
+}

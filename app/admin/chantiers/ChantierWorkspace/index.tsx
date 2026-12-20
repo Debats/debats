@@ -7,7 +7,7 @@ import { ChantierLesson } from '../../../../domain/entities/chantier-lesson'
 import { Sheet } from '../../../../components/ui/DialogueSheet'
 import { AgentBudget } from '../../../../domain/services/chantier-budget'
 import { contextWorthReducing } from '../../../../domain/services/chantier-context'
-import { isConnectionCut } from '../../../../lib/connection-cut'
+import { SKIPPED, skippedWhenCut } from '../../../../lib/connection-cut'
 import { closeChantierAction } from '../../../actions/close-chantier'
 import { deleteChantierAction } from '../../../actions/delete-chantier'
 import { pushChantierBudgetAction } from '../../../actions/push-chantier-budget'
@@ -41,12 +41,6 @@ interface ChantierWorkspaceProps {
 
 /** How often the page asks for news while the agent works */
 const POLL_MS = 6_000
-
-const SKIPPED = Symbol('skipped')
-const skippedWhenCut = (error: unknown): typeof SKIPPED => {
-  if (isConnectionCut(error)) return SKIPPED
-  throw error
-}
 
 /**
  * A chantier open on screen: its drafts, served by the page, and its

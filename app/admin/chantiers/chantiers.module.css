@@ -7,6 +7,12 @@
   margin: -16px 0 24px;
 }
 
+/* Under the form, the way to what every chantier remembers */
+.memory {
+  font-family: var(--font-sans);
+  margin: 16px 0 0;
+}
+
 /* What the chantiers listed cost together, just above them */
 .total {
   composes: meta from '../../../styles/text.module.css';

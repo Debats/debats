@@ -16,9 +16,11 @@ import { createAdminSupabaseClient } from '../../../infra/supabase/admin'
 import { dollars } from '../../../lib/dollars'
 import { getAdminContributor } from '../../actions/admin-guard'
 import styles from '../drafts/admin-drafts.module.css'
+import ActionLink from '../../../components/ui/ActionLink'
 import ChantierCard from './ChantierCard'
 import ClosedChantiersLink from './ClosedChantiersLink'
 import LaunchChantierForm from './LaunchChantierForm'
+import { MEMORY_PATH } from './hrefs'
 import listStyles from './chantiers.module.css'
 
 export const metadata: Metadata = {
@@ -95,6 +97,11 @@ export default async function ChantiersPage({ searchParams }: Props) {
       </p>
 
       <LaunchChantierForm />
+      <p className={listStyles.memory}>
+        <ActionLink href={MEMORY_PATH} quiet>
+          Mémoire de l’agent
+        </ActionLink>
+      </p>
 
       {cards.length === 0 ? (
         <p className={styles.empty}>

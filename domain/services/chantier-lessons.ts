@@ -37,3 +37,32 @@ export function memoryOf(lesson: ChantierLesson, chantierTitle: string): Memory 
     content: `# ${lesson.title}\n\n${lesson.text}\n\nAppris sur le chantier « ${chantierTitle} ».\n`,
   }
 }
+
+export interface LessonInMemory {
+  path: string
+  title: string
+  text: string
+  origin: string | null
+}
+
+const TITLE_LINE = /^# (.+)\n+/
+const ORIGIN_PARAGRAPH = /\n\n(Appris sur [^\n]+)$/
+
+/** A file of the memory read back as a lesson, if it has the form lessons are written in */
+export function lessonIn(memory: Memory): LessonInMemory | null {
+  const title = TITLE_LINE.exec(memory.content)
+  if (!title) return null
+  const rest = memory.content.slice(title[0].length).trim()
+  const origin = ORIGIN_PARAGRAPH.exec(rest)
+  return {
+    path: memory.path,
+    title: title[1].trim(),
+    text: origin ? rest.slice(0, origin.index).trim() : rest,
+    origin: origin ? origin[1] : null,
+  }
+}
+
+/** A message to the archivist about one lesson, which tells it which file is meant */
+export function aboutLesson(lesson: Pick<LessonInMemory, 'path' | 'title'>, text: string): string {
+  return `À propos de la leçon « ${lesson.title} » (${lesson.path}) :\n\n${text}`
+}

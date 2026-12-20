@@ -4,11 +4,13 @@ import {
   Chantier,
   CHANTIER_STATUS_LABELS,
   ChantierMessage,
+  ChantierMessageRole,
 } from '../../../../domain/entities/chantier'
 import { withoutTitleLine } from '../../../../domain/services/chantier-title'
 import Composer from '../../../../components/ui/Composer'
 import ConfirmAction from '../../../../components/ui/ConfirmAction'
 import DialogueSheet, { Sheet } from '../../../../components/ui/DialogueSheet'
+import DialogueTurn, { DialogueVoice } from '../../../../design-system/ui/DialogueTurn'
 import styles from './ChantierDialogue.module.css'
 
 interface ChantierDialogueProps {
@@ -26,6 +28,14 @@ interface ChantierDialogueProps {
   /** Whether the chantier still takes messages */
   open: boolean
   error?: string
+}
+
+/** What the site told the agent, a review decision or a notice to every chantier, is a note in the margin of the thread */
+const VOICES: Record<ChantierMessageRole, DialogueVoice> = {
+  person: 'person',
+  agent: 'assistant',
+  review: 'note',
+  site: 'note',
 }
 
 /** What the status line says under the turns, when the agent is not simply waiting */
@@ -106,21 +116,11 @@ export default function ChantierDialogue({
         </>
       }
     >
-      {messages.map((message) =>
-        message.role === 'person' ? (
-          <p key={message.id} className={styles.person}>
-            {message.text}
-          </p>
-        ) : message.role === 'review' || message.role === 'site' ? (
-          <p key={message.id} className={styles.review}>
-            {message.text}
-          </p>
-        ) : (
-          <p key={message.id} className={styles.agent}>
-            {message.id === firstAnswer ? withoutTitleLine(message.text) : message.text}
-          </p>
-        ),
-      )}
+      {messages.map((message) => (
+        <DialogueTurn key={message.id} voice={VOICES[message.role]}>
+          {message.id === firstAnswer ? withoutTitleLine(message.text) : message.text}
+        </DialogueTurn>
+      ))}
 
       {statusLine && (
         <p className={styles.status}>

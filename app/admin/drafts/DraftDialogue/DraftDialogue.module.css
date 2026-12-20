@@ -1,18 +1,4 @@
 /* What the turns of the draft dialogue hold; the frame is components/ui/DialogueSheet */
-/* Not composed from the small recipe: its ink colour would win over the paper one, by stylesheet order */
-.person {
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.5;
-  align-self: flex-end;
-  max-width: 90%;
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background-color: var(--ink);
-  color: var(--paper);
-}
-
 .assistant {
   display: flex;
   flex-direction: column;
@@ -139,10 +125,6 @@
 
 /* In the dark sheet of a small screen */
 @media (max-width: 1023px) {
-  .person {
-    background-color: var(--ink-2);
-  }
-
   .status {
     color: var(--line-2);
   }

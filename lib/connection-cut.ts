@@ -4,3 +4,11 @@
  * plain Error.
  */
 export const isConnectionCut = (error: unknown): boolean => error instanceof TypeError
+
+export const SKIPPED = Symbol('skipped')
+
+/** For a reading the page repeats: one the connection cut is skipped, any other error goes on */
+export const skippedWhenCut = (error: unknown): typeof SKIPPED => {
+  if (isConnectionCut(error)) return SKIPPED
+  throw error
+}

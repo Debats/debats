@@ -3,15 +3,16 @@
 import { RevisableField } from '../../../../domain/services/draft-revision'
 import Composer from '../../../../components/ui/Composer'
 import DialogueSheet, { Sheet } from '../../../../components/ui/DialogueSheet'
+import DialogueTurn from '../../../../design-system/ui/DialogueTurn'
 import { Choice } from '../../../actions/revise-draft'
-import { DialogueTurn, RevisionStatus } from '../useDraftRevision'
+import { DialogueTurn as RevisionTurn, RevisionStatus } from '../useDraftRevision'
 import AssistantTurn from './AssistantTurn'
 import styles from './DraftDialogue.module.css'
 
 export type { Sheet } from '../../../../components/ui/DialogueSheet'
 
 interface DraftDialogueProps {
-  turns: DialogueTurn[]
+  turns: RevisionTurn[]
   status: RevisionStatus
   suggestions: readonly string[]
   /** How many fields the assistant wrote over, for the bar */
@@ -67,9 +68,9 @@ export default function DraftDialogue({
     >
       {turns.map((turn, index) =>
         turn.role === 'user' ? (
-          <p key={index} className={styles.person}>
+          <DialogueTurn key={index} voice="person">
             {turn.text}
-          </p>
+          </DialogueTurn>
         ) : (
           <AssistantTurn key={index} turn={turn} onChoose={onChoose} onSeeField={onSeeField} />
         ),

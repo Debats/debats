@@ -1,0 +1,17 @@
+.discuss {
+  composes: small from '../../../../../../styles/text.module.css';
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--signal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.discuss:disabled {
+  color: var(--ink-3);
+  text-decoration: none;
+  cursor: default;
+}

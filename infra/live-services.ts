@@ -4,6 +4,7 @@ import type { Database } from '../types/database.types'
 import { UnitOfWork } from '../domain/events/unit-of-work'
 import { WikipediaValidator } from '../domain/services/wikipedia-validator'
 import { AgentMemory } from '../domain/services/agent-memory'
+import { Archivist } from '../domain/services/archivist'
 import { ChantierAgent } from '../domain/services/chantier-agent'
 import { ArgumentRepository } from '../domain/repositories/argument-repository'
 import { ChantierRepository } from '../domain/repositories/chantier-repository'
@@ -30,6 +31,7 @@ import {
 } from '../domain/use-cases/run-command'
 import { FieldErrors } from '../domain/use-cases/types'
 import { createAgentMemory } from './ai/agent-memory-anthropic'
+import { archivistConfig, createArchivist } from './ai/archivist-anthropic'
 import { chantierAgentConfig, createChantierAgent } from './ai/chantier-agent-anthropic'
 import { createArgumentRepository } from './database/argument-repository-supabase'
 import { createChantierRepository } from './database/chantier-repository-supabase'
@@ -59,12 +61,12 @@ import { createWikipediaValidator } from './wikipedia/wikipedia-validator'
  * its type; this layer answers for all of them.
  */
 export function liveServices(supabase: SupabaseClient<Database> = createAdminSupabaseClient()) {
-  const chantierAgent = chantierAgentConfig()
   return Layer.mergeAll(
     Layer.succeed(UnitOfWork, (work) => runInPostgres(work)),
     Layer.succeed(WikipediaValidator, createWikipediaValidator()),
-    Layer.succeed(ChantierAgent, createChantierAgent(chantierAgent)),
-    Layer.succeed(AgentMemory, createAgentMemory(chantierAgent?.memoryStoreId ?? null)),
+    Layer.succeed(ChantierAgent, createChantierAgent(chantierAgentConfig())),
+    Layer.succeed(AgentMemory, createAgentMemory(process.env.CHANTIER_MEMORY_STORE_ID || null)),
+    Layer.succeed(Archivist, createArchivist(archivistConfig())),
     Layer.succeed(ArgumentRepository, createArgumentRepository(supabase)),
     Layer.succeed(ChantierRepository, createChantierRepository(supabase)),
     Layer.succeed(ContributorRepository, createContributorRepository(supabase)),

@@ -11,13 +11,15 @@ export const MEMORY_UNREACHABLE =
 
 /**
  * The memory of the agent as a Managed Agents memory store, which the
- * sessions mount read-only. A memory takes the place of the one at its path:
+ * chantiers mount read-only and the archivist for writing. A memory takes
+ * the place of the one at its path:
  * written once already, by a keep the site could not record, it is written
  * again rather than refused.
  */
 export function createAgentMemory(memoryStoreId: string | null): AgentMemory {
   if (!memoryStoreId) {
-    return { remember: () => Effect.fail(new AgentUnavailable(MEMORY_NOT_CONFIGURED)) }
+    const notConfigured = Effect.fail(new AgentUnavailable(MEMORY_NOT_CONFIGURED))
+    return { remember: () => notConfigured, recall: () => notConfigured }
   }
   const memories = new Anthropic().beta.memoryStores.memories
 
@@ -36,16 +38,25 @@ export function createAgentMemory(memoryStoreId: string | null): AgentMemory {
       : memories.create(memoryStoreId, { path, content })
   }
 
+  const everyMemory = async (): Promise<Memory[]> => {
+    const all: Memory[] = []
+    for await (const item of memories.list(memoryStoreId, { path_prefix: '/', view: 'full' })) {
+      if (item.type === 'memory') all.push({ path: item.path, content: item.content ?? '' })
+    }
+    return all
+  }
+
   return {
-    remember: (memory) =>
-      Effect.asVoid(
-        Effect.tryPromise({
-          try: () => written(memory),
-          catch: (error) => {
-            Sentry.captureException(error, { tags: { feature: 'chantier' } })
-            return new AgentUnavailable(MEMORY_UNREACHABLE, error)
-          },
-        }),
-      ),
+    remember: (memory) => Effect.asVoid(reached(() => written(memory))),
+    recall: () => reached(everyMemory),
   }
 }
+
+const reached = <A>(run: () => Promise<A>) =>
+  Effect.tryPromise({
+    try: run,
+    catch: (error) => {
+      Sentry.captureException(error, { tags: { feature: 'chantier' } })
+      return new AgentUnavailable(MEMORY_UNREACHABLE, error)
+    },
+  })

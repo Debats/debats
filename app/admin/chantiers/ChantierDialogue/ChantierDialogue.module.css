@@ -1,39 +1,3 @@
-/* Not composed from the small recipe: its ink colour would win over the paper one, by stylesheet order */
-.person {
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.5;
-  align-self: flex-end;
-  max-width: 90%;
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background-color: var(--ink);
-  color: var(--paper);
-  white-space: pre-line;
-}
-
-.agent {
-  composes: small from '../../../../styles/text.module.css';
-  color: var(--ink);
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background-color: var(--card);
-  white-space: pre-line;
-}
-
-/* What the site told the agent, a review decision or a notice to every chantier: neither bubble, a note in the margin of the thread */
-.review {
-  composes: meta from '../../../../styles/text.module.css';
-  align-self: flex-end;
-  max-width: 90%;
-  margin: 0;
-  padding: 0 12px;
-  border-right: 2px solid var(--line-2);
-  text-align: right;
-}
-
 .status {
   composes: small from '../../../../styles/text.module.css';
   display: flex;
@@ -116,17 +80,8 @@
 
 /* In the dark sheet of a small screen */
 @media (max-width: 1023px) {
-  .person {
-    background-color: var(--ink-2);
-  }
-
   .status,
-  .close,
-  .review {
+  .close {
     color: var(--line-2);
-  }
-
-  .review {
-    border-right-color: var(--ink-2);
   }
 }

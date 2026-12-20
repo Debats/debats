@@ -15,6 +15,8 @@ export type Memory = {
 export interface AgentMemory {
   /** Writes the memory at its path, in the place of any memory already there */
   remember(memory: Memory): Effect.Effect<void, AgentUnavailable>
+  /** Every memory, whatever wrote it */
+  recall(): Effect.Effect<Memory[], AgentUnavailable>
 }
 
 export const AgentMemory = Context.GenericTag<AgentMemory>('AgentMemory')
