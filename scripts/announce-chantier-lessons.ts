@@ -8,6 +8,7 @@
  *
  * Usage:
  *   npm run chantiers:announce-lessons                                 # says who would be told
+ *   npm run chantiers:announce-lessons -- --latest 10                  # only the ten chantiers opened last
  *   npm run chantiers:announce-lessons -- --apply <contributor id>     # tells them, in the name of that admin
  *   npm run chantiers:announce-lessons:production -- …                 # the same against debats.co
  *
@@ -36,12 +37,24 @@ const carried = (chantier: Chantier) =>
     ? 'context not read yet'
     : `${Math.round(chantier.contextTokens / 1000)}k tokens of context`
 
+/** The value given after an option on the command line */
+const optionOf = (name: string) => {
+  const at = process.argv.indexOf(name)
+  return at === -1 ? undefined : process.argv[at + 1]
+}
+
+const openedLast = (chantiers: Chantier[], count: number) =>
+  [...chantiers].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, count)
+
 async function main() {
   const config = chantierAgentConfig()
   if (!config) throw new Error('CHANTIER_AGENT_ID and CHANTIER_ENVIRONMENT_ID must be set')
-  const [flag, by] = process.argv.slice(2)
-  if (flag === '--apply' && !by)
+  const by = optionOf('--apply')
+  const latest = optionOf('--latest')
+  if (process.argv.includes('--apply') && !by)
     throw new Error('Give the id of the admin who announces after --apply')
+  if (latest !== undefined && !(Number(latest) > 0))
+    throw new Error('Give how many chantiers after --latest')
 
   const supabase = createAdminSupabaseClient()
   const services = Layer.mergeAll(
@@ -53,12 +66,13 @@ async function main() {
     effect: Effect.Effect<A, E, ChantierRepository | ContributorRepository | ChantierAgent>,
   ) => Effect.runPromise(Effect.provide(effect, services))
 
-  const chantiers = (
+  const reached = (
     await run(Effect.flatMap(ChantierRepository, (repository) => repository.findAll()))
   ).filter(hasAgent)
+  const chantiers = latest ? openedLast(reached, Number(latest)) : reached
   const names = new Map(chantiers.map((chantier) => [chantier.id, nameOf(chantier)]))
 
-  if (flag !== '--apply') {
+  if (!by) {
     console.log(
       `${chantiers.length} chantiers would be told (dry run: add --apply <contributor id> to tell them)`,
     )
@@ -73,7 +87,11 @@ async function main() {
   )
   const outcome = await runCommand(
     Effect.provide(
-      announceToChantiersUseCase({ contributor, announcement: chantierLessonsAnnouncement }),
+      announceToChantiersUseCase({
+        contributor,
+        chantierIds: chantiers.map(({ id }) => id),
+        announcement: chantierLessonsAnnouncement,
+      }),
       services,
     ),
   )

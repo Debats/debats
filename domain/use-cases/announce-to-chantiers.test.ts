@@ -21,7 +21,11 @@ describe('announceToChantiersUseCase', () => {
     ])
     const { agent, calls } = fakeAgent()
     const result = await runWith(chantierFakes(chantiers.repository, agent))(
-      announceToChantiersUseCase({ contributor: ADMIN, announcement }),
+      announceToChantiersUseCase({
+        contributor: ADMIN,
+        chantierIds: ['chantier-1', 'chantier-2'],
+        announcement,
+      }),
     )
 
     expect(calls.told).toEqual([
@@ -43,6 +47,19 @@ describe('announceToChantiersUseCase', () => {
     )
   })
 
+  it('tells only the chantiers named', async () => {
+    const chantiers = inMemoryChantiers([
+      aChantier({ id: 'chantier-1', sessionId: 'sesn_1' }),
+      aChantier({ id: 'chantier-2', sessionId: 'sesn_2' }),
+    ])
+    const { agent, calls } = fakeAgent()
+    await runWith(chantierFakes(chantiers.repository, agent))(
+      announceToChantiersUseCase({ contributor: ADMIN, chantierIds: ['chantier-2'], announcement }),
+    )
+
+    expect(calls.told.map(({ sessionId }) => sessionId)).toEqual(['sesn_2'])
+  })
+
   it('leaves alone the chantiers closed, ended, or whose agent was never launched', async () => {
     const chantiers = inMemoryChantiers([
       aChantier({ id: 'closed', status: 'closed' }),
@@ -51,7 +68,11 @@ describe('announceToChantiersUseCase', () => {
     ])
     const { agent, calls } = fakeAgent()
     const result = await runWith(chantierFakes(chantiers.repository, agent))(
-      announceToChantiersUseCase({ contributor: ADMIN, announcement }),
+      announceToChantiersUseCase({
+        contributor: ADMIN,
+        chantierIds: ['closed', 'ended', 'pending'],
+        announcement,
+      }),
     )
 
     expect(calls.told).toEqual([])
@@ -71,7 +92,11 @@ describe('announceToChantiersUseCase', () => {
         sessionId === 'sesn_1' ? Effect.fail(new BudgetReached()) : agent.tell(sessionId, text),
     }
     const result = await runWith(chantierFakes(chantiers.repository, refusing))(
-      announceToChantiersUseCase({ contributor: ADMIN, announcement }),
+      announceToChantiersUseCase({
+        contributor: ADMIN,
+        chantierIds: ['chantier-1', 'chantier-2'],
+        announcement,
+      }),
     )
 
     expect(calls.told).toEqual([{ sessionId: 'sesn_2', text: 'Nouveauté pour chantier-2' }])
@@ -90,7 +115,7 @@ describe('announceToChantiersUseCase', () => {
       tell: Effect.fail(new AgentUnavailable('L’agent attend une décision dans la console.')),
     })
     const result = await runWith(chantierFakes(chantiers.repository, agent))(
-      announceToChantiersUseCase({ contributor: ADMIN, announcement }),
+      announceToChantiersUseCase({ contributor: ADMIN, chantierIds: ['chantier-1'], announcement }),
     )
 
     expect(result).toEqual(
@@ -104,7 +129,11 @@ describe('announceToChantiersUseCase', () => {
     const chantiers = inMemoryChantiers([aChantier()])
     const { agent, calls } = fakeAgent()
     const result = await runWith(chantierFakes(chantiers.repository, agent))(
-      announceToChantiersUseCase({ contributor: { id: 'someone', reputation: 10 }, announcement }),
+      announceToChantiersUseCase({
+        contributor: { id: 'someone', reputation: 10 },
+        chantierIds: ['chantier-1'],
+        announcement,
+      }),
     )
 
     expect(Either.isLeft(result)).toBe(true)
