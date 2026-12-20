@@ -1,3 +1,4 @@
+import { isConnectionCut } from '../../../../lib/connection-cut'
 import type { ActionResult } from '../../../actions/validate-draft-action'
 
 export type InTurnReview =
@@ -16,9 +17,6 @@ const TRIES = 3
 const PAUSE_BEFORE_TRYING_AGAIN_MS = 3000
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
-
-/** A request that never reached the server, or whose answer never came back, fails as a TypeError */
-const isCut = (error: unknown) => error instanceof TypeError
 
 /**
  * Reviews the drafts one after the other, stopping at the first refused. A
@@ -52,7 +50,7 @@ async function despiteCuts(
   try {
     return { kind: 'answered', result: await review() }
   } catch (error) {
-    if (!isCut(error)) throw error
+    if (!isConnectionCut(error)) throw error
     if (triesLeft === 1) return { kind: 'cut' }
     await wait(PAUSE_BEFORE_TRYING_AGAIN_MS)
     return despiteCuts(review, wait, triesLeft - 1)
