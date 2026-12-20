@@ -54,7 +54,7 @@ export default async function ChantierPage({ params }: Props) {
     )
   }
 
-  const { chantier, messages, budget, reviewsWaiting, sourcesNoted } = refreshed.right
+  const { chantier, messages, budget, reviewsWaiting, sourcesNoted, lessons } = refreshed.right
   const services = liveServices(supabase)
   const produced = await Effect.runPromise(
     createDraftStatementRepository(supabase).findByChantier(chantier.id),
@@ -92,6 +92,7 @@ export default async function ChantierPage({ params }: Props) {
         budget={budget}
         reviewsWaiting={reviewsWaiting}
         sourcesNoted={sourcesNoted}
+        lessons={lessons}
         tally={tallyLine(tallyDrafts(produced))}
       >
         {pending.length === 0 ? (

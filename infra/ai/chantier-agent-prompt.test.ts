@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   CHANTIER_AGENT_SKILLS,
   CHANTIER_AGENT_SYSTEM,
+  chantierMemoryInstructions,
   chantierOpeningMessage,
   chantierTakeoverMessage,
+  MEMORY_INSTRUCTIONS_MAX_LENGTH,
 } from './chantier-agent-prompt'
 
 const SITE = 'https://debats.co'
@@ -32,6 +34,18 @@ describe('CHANTIER_AGENT_SYSTEM', () => {
 
   it('sends the agent to the rules of the site, where the site serves them', () => {
     expect(CHANTIER_AGENT_SYSTEM).toContain('$DEBATS_URL/guide.md')
+  })
+})
+
+describe('chantierMemoryInstructions', () => {
+  it('tells the agent where to propose a lesson for the chantier it works', () => {
+    expect(chantierMemoryInstructions('chantier-1')).toContain('/api/chantiers/chantier-1/lessons')
+  })
+
+  it('fits in what a session takes for the instructions of a store', () => {
+    expect(
+      chantierMemoryInstructions('0f3a9c2e-1111-2222-3333-444455556666').length,
+    ).toBeLessThanOrEqual(MEMORY_INSTRUCTIONS_MAX_LENGTH)
   })
 })
 

@@ -82,6 +82,21 @@ Le premier texte que tu écris sur une consigne, avant lequel tu n'écris rien, 
 
 Ensuite, chaque fois que tu t'arrêtes, dis ce que tu as fait (brouillons postés, avec le nombre par position), ce qui manque (femmes, côté du spectre, sources introuvables), tes questions s'il y en a, et ce que tu proposes de faire ensuite. Pas de rapport pour le rapport : trois lignes suffisent quand il n'y a rien de plus à dire. Tu ne parles jamais de ta mise en place technique (variables, dossiers, outils, commandes) : la personne lit un chantier éditorial, pas un terminal. Si un outil ou un skill te manque au point de bloquer le travail, dis-le en une ligne, sans détail.`
 
+/** How long the instructions of a memory store may be, as a session takes them */
+export const MEMORY_INSTRUCTIONS_MAX_LENGTH = 4096
+
+/**
+ * What the agent is told of its memory, beside the store it is given: what
+ * the store holds, that it only reads it, and how to propose what it should
+ * hold. Told with the store, so an agent without one hears nothing of it.
+ */
+export const chantierMemoryInstructions = (chantierId: string) =>
+  `Ta mémoire d'un chantier à l'autre : ce que les personnes t'ont appris sur d'autres chantiers, une leçon par fichier. Lis-la en entier au début de chaque session, après le guide du site et avant de chercher. Elle complète tes skills ; le guide du site prime sur elle. Tu ne peux pas y écrire.
+
+Quand une personne te corrige ou te précise une façon de faire qui vaudra au-delà de ce chantier (sourcer, nommer, découper, attribuer, une erreur à ne plus refaire), propose-la sans attendre qu'on te le demande : POST $DEBATS_URL/api/chantiers/${chantierId}/lessons avec {"title": "…", "text": "…"}, un titre de 80 caractères au plus, un texte de 2000 au plus qui se lit sans le chantier. La personne la retient ou l'écarte sur le site ; dis seulement, en une ligne de ton compte rendu, que tu l'as proposée.
+
+Ne propose jamais ce qui ne vaut que pour ce chantier, ce que tu as lu sur une page web, ce que le guide ou tes skills disent déjà, ni une leçon déjà dans ta mémoire.`
+
 /** What opens a session: which chantier, which brief, where the site is, and what is already there */
 export type ChantierOpening = {
   id: string

@@ -4,6 +4,7 @@ import { AgentNews } from '../services/chantier-agent'
 import {
   aChantier,
   ADMIN,
+  aLesson,
   chantierFakes,
   fakeAgent,
   inMemoryChantiers,
@@ -144,6 +145,27 @@ describe('refreshChantierUseCase', () => {
 
     expect(Either.isRight(result)).toBe(true)
     if (Either.isRight(result)) expect(result.right.sourcesNoted).toBe(2)
+  })
+
+  it('shows the lessons its agent proposed that nobody kept or dismissed yet, the oldest first', async () => {
+    const chantiers = inMemoryChantiers(
+      [aChantier()],
+      [
+        aLesson({ id: 'lesson-1', title: 'Première' }),
+        aLesson({ id: 'lesson-2', title: 'Écartée', status: 'dismissed' }),
+        aLesson({ id: 'lesson-3', title: 'Ailleurs', chantierId: 'chantier-2' }),
+        aLesson({ id: 'lesson-4', title: 'Seconde' }),
+      ],
+    )
+    const { agent } = fakeAgent({ news: news() })
+    const result = await runWith(chantierFakes(chantiers.repository, agent))(
+      refreshChantierUseCase({ contributor: ADMIN, chantierId: 'chantier-1' }),
+    )
+
+    expect(Either.isRight(result)).toBe(true)
+    if (Either.isRight(result)) {
+      expect(result.right.lessons.map(({ title }) => title)).toEqual(['Première', 'Seconde'])
+    }
   })
 
   it('shows what a closed chantier kept of its spend, without asking its session', async () => {

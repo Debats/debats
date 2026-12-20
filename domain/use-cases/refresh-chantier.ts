@@ -1,5 +1,6 @@
 import { Effect, pipe } from 'effect'
 import { Chantier, ChantierMessage } from '../entities/chantier'
+import { ChantierLesson } from '../entities/chantier-lesson'
 import { ChantierRepository, ChantierUpdate } from '../repositories/chantier-repository'
 import { AgentNews, ChantierAgent } from '../services/chantier-agent'
 import { AgentBudget } from '../services/chantier-budget'
@@ -23,6 +24,8 @@ export type RefreshedChantier = {
   reviewsWaiting: number
   /** How many pages the notebook of the chantier holds: what the agent keeps of its reading if its context is reduced */
   sourcesNoted: number
+  /** What the agent proposed to remember for every chantier, that nobody kept or dismissed yet */
+  lessons: ChantierLesson[]
 }
 
 const chantiers = Effect.serviceFunctions(ChantierRepository)
@@ -108,13 +111,15 @@ export function refreshChantierUseCase(params: RefreshChantierParams) {
           messages: chantiers.findMessages(chantier.id),
           unheard: chantiers.findUnheard(chantier.id),
           noted: chantiers.findSources(chantier.id),
+          lessons: chantiers.findProposedLessons(chantier.id),
         }),
-        ({ messages, unheard, noted }) => ({
+        ({ messages, unheard, noted, lessons }): RefreshedChantier => ({
           chantier,
           messages,
           budget,
           reviewsWaiting: unheard.length,
           sourcesNoted: noted.length,
+          lessons,
         }),
       ),
     ),

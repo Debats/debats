@@ -1,9 +1,14 @@
 /**
  * Sets up, once, what a chantier needs on the Anthropic side: an environment
  * (a container with the network open), a vault holding the site's admin key
- * as an environment variable substituted at egress, the skills the agent
- * works by, and the agent itself (model, system prompt, tools, skills).
+ * as an environment variable substituted at egress, the memory every session
+ * reads, and the agent itself (model, system prompt, tools, skills).
  * Prints the ids to set on the site, never the key.
+ *
+ * The skills are not published here: the account holds them, the source of
+ * their versions (ADR 0015). The agent is given those the
+ * system prompt names, at their latest version, and the setup stops when
+ * one is missing.
  *
  * Usage:
  *   npm run chantier:setup                     # against .env.local
@@ -11,20 +16,15 @@
  *
  * Environment: ANTHROPIC_API_KEY (the account the sessions run on), ADMIN_API_KEY
  * (the site's key, read from the environment and sent to the vault only),
- * CHANTIER_SKILLS_DIR (a directory holding one folder per skill, outside this
- * repository: each is published as a custom skill, or as a new version of the
- * one bearing its name, and attached to the agent), DEBATS_URL only to aim at
- * another site than debats.co (the host the key may be sent to). When
- * CHANTIER_AGENT_ID is set, the agent is updated in place (a new version)
- * instead of created; the environment and the vault are created only when
- * their id is missing.
+ * DEBATS_URL only to aim at another site than debats.co (the host the key may
+ * be sent to). When CHANTIER_AGENT_ID is set, the agent is updated in place (a
+ * new version) instead of created; the environment, the vault and the memory
+ * store are created only when their id is missing.
  */
 
-import { createReadStream } from 'node:fs'
-import { readdir, stat } from 'node:fs/promises'
-import { join, relative } from 'node:path'
-import Anthropic, { toFile } from '@anthropic-ai/sdk'
+import Anthropic from '@anthropic-ai/sdk'
 import { CHANTIER_AGENT_SKILLS, CHANTIER_AGENT_SYSTEM } from '../infra/ai/chantier-agent-prompt'
+import { skillsNamed } from '../infra/ai/chantier-agent-skills'
 import { SITE_URL } from '../app/site'
 
 const AGENT_NAME = 'Agent de contenu Débats.co'
@@ -39,11 +39,8 @@ async function main() {
 
   const environmentId = env.CHANTIER_ENVIRONMENT_ID || (await createEnvironment(client))
   const vaultId = env.CHANTIER_VAULT_ID || (await createVault(client, adminKey, siteHost))
-  const skillIds = env.CHANTIER_SKILLS_DIR
-    ? await publishSkills(client, env.CHANTIER_SKILLS_DIR)
-    : []
-  if (skillIds.length === 0) console.warn('CHANTIER_SKILLS_DIR is not set: the agent has no skills')
-  const definition = agentDefinition(skillIds)
+  const memoryStoreId = env.CHANTIER_MEMORY_STORE_ID || (await createMemoryStore(client))
+  const definition = agentDefinition(await accountSkills(client))
   const agent = env.CHANTIER_AGENT_ID
     ? await client.beta.agents.update(env.CHANTIER_AGENT_ID, definition)
     : await client.beta.agents.create(definition)
@@ -51,52 +48,27 @@ async function main() {
   console.log('Variables to set on the site (Clever: never with import-vars):')
   console.log(`CHANTIER_ENVIRONMENT_ID=${environmentId}`)
   console.log(`CHANTIER_VAULT_ID=${vaultId}`)
+  console.log(`CHANTIER_MEMORY_STORE_ID=${memoryStoreId}`)
   console.log(`CHANTIER_AGENT_ID=${agent.id}`)
-  console.log(`(agent version ${agent.version}, ${skillIds.length} skills)`)
+  console.log(`(agent version ${agent.version}, ${definition.skills.length} skills)`)
 }
 
-/** Each named skill, published from its folder: a new version when the account already has one by that name */
-async function publishSkills(client: Anthropic, skillsDir: string): Promise<string[]> {
-  const existing = new Map<string, string>()
-  for await (const skill of client.skills.list({ source: 'custom' })) {
-    existing.set(skill.display_name, skill.id)
-  }
-  const ids: string[] = []
-  /* Each skill the system prompt names is a folder of CHANTIER_SKILLS_DIR */
-  for (const name of CHANTIER_AGENT_SKILLS) {
-    const folder = join(skillsDir, name)
-    const files = await Promise.all(
-      (await filesUnder(folder)).map((path) =>
-        toFile(createReadStream(path), join(name, relative(folder, path))),
-      ),
-    )
-    if (!files.some((file) => file.name === join(name, 'SKILL.md'))) {
-      throw new Error(`${folder} has no SKILL.md`)
-    }
-    const known = existing.get(name)
-    if (known) {
-      const version = await client.skills.versions.create(known, { files })
-      console.log(`Skill ${name}: version ${version.id} of ${known}`)
-      ids.push(known)
-    } else {
-      const skill = await client.skills.create({ files, display_name: name })
-      console.log(`Skill ${name}: created ${skill.id}`)
-      ids.push(skill.id)
-    }
-  }
-  return ids
+/** The skills of the account the system prompt names */
+async function accountSkills(client: Anthropic) {
+  const published: { id: string; display_name: string }[] = []
+  for await (const skill of client.skills.list({ source: 'custom' })) published.push(skill)
+  return skillsNamed(published, CHANTIER_AGENT_SKILLS)
 }
 
-/** Every file under a folder, recursively, as absolute paths */
-async function filesUnder(folder: string): Promise<string[]> {
-  const entries = await readdir(folder)
-  const nested = await Promise.all(
-    entries.map(async (entry) => {
-      const path = join(folder, entry)
-      return (await stat(path)).isDirectory() ? filesUnder(path) : [path]
-    }),
-  )
-  return nested.flat()
+/** What the agent learns from one chantier for the others: the sessions mount it read-only, the site writes it */
+async function createMemoryStore(client: Anthropic): Promise<string> {
+  const store = await client.beta.memoryStores.create({
+    name: 'Mémoire de l’agent des chantiers',
+    description:
+      'Les leçons qu’une personne a retenues sur un chantier pour tous les autres : une par fichier, sous /lecons.',
+  })
+  console.log(`Memory store created: ${store.id}`)
+  return store.id
 }
 
 /** The sandbox: the network open, since sources are anywhere; packages allowed for the scripts */
@@ -129,14 +101,14 @@ async function createVault(client: Anthropic, adminKey: string, siteHost: string
   return vault.id
 }
 
-function agentDefinition(skillIds: string[]) {
+function agentDefinition(skills: ReturnType<typeof skillsNamed>) {
   return {
     name: AGENT_NAME,
     model: MODEL,
     system: CHANTIER_AGENT_SYSTEM,
     description:
       'Travaille un chantier de Débats.co : cherche, vérifie et poste des brouillons par l’API.',
-    skills: skillIds.map((skill_id) => ({ type: 'custom' as const, skill_id })),
+    skills,
     tools: [
       {
         type: 'agent_toolset_20260401' as const,

@@ -1,0 +1,41 @@
+/* What the agent proposes to remember: its title, its text, and what the person makes of it */
+.lesson {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 20px;
+  background-color: var(--card);
+  border-radius: 12px;
+}
+
+.label {
+  composes: meta from '../../../../../styles/text.module.css';
+  margin: 0;
+}
+
+.title {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1.25;
+  color: var(--ink);
+  margin: 0;
+}
+
+.text {
+  composes: small from '../../../../../styles/text.module.css';
+  color: var(--ink);
+  margin: 0;
+  white-space: pre-line;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.refusal {
+  composes: small from '../../../../../styles/text.module.css';
+  color: var(--signal);
+  margin: 0;
+}

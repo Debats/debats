@@ -1,36 +1,10 @@
 import { Effect } from 'effect'
 import { NextRequest, NextResponse } from 'next/server'
 import { parseNotedSources } from '../../../../../domain/services/chantier-sources'
-import { createChantierRepository } from '../../../../../infra/database/chantier-repository-supabase'
-import { createAdminSupabaseClient } from '../../../../../infra/supabase/admin'
-import { checkAdminApiKey } from '../../../admin-auth'
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
-type Context = { params: Promise<{ id: string }> }
-
-/** The repository of the chantier the request names, or the answer that says why there is none */
-async function chantierNamed(request: NextRequest, { params }: Context) {
-  if (!checkAdminApiKey(request)) {
-    return { response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) }
-  }
-  const { id } = await params
-  if (!UUID.test(id)) {
-    return { response: NextResponse.json({ error: 'Invalid chantier id' }, { status: 400 }) }
-  }
-  const chantiers = createChantierRepository(createAdminSupabaseClient())
-  const found = await Effect.runPromise(Effect.either(chantiers.findById(id)))
-  if (found._tag === 'Left') {
-    return { response: NextResponse.json({ error: 'Database error' }, { status: 500 }) }
-  }
-  if (found.right === null) {
-    return { response: NextResponse.json({ error: 'Chantier not found' }, { status: 404 }) }
-  }
-  return { id, chantiers }
-}
+import { chantierNamed, ChantierRouteContext } from '../chantier-named'
 
 /** The notebook of a chantier: what its agent reads back before searching anew */
-export async function GET(request: NextRequest, context: Context) {
+export async function GET(request: NextRequest, context: ChantierRouteContext) {
   const named = await chantierNamed(request, context)
   if ('response' in named) return named.response
 
@@ -47,7 +21,7 @@ export async function GET(request: NextRequest, context: Context) {
  * notebook now holds, not the notebook itself: the agent asks for it when
  * it needs it.
  */
-export async function POST(request: NextRequest, context: Context) {
+export async function POST(request: NextRequest, context: ChantierRouteContext) {
   const named = await chantierNamed(request, context)
   if ('response' in named) return named.response
 

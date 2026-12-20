@@ -55,6 +55,7 @@ describe('chantierAgentConfig', () => {
       repositoryToken: undefined,
       siteUrl: 'https://debats.co',
       budgetCents: 2000,
+      memoryStoreId: null,
     })
   })
 
@@ -73,6 +74,12 @@ describe('chantierAgentConfig', () => {
       repositoryToken: 'ghp',
       budgetCents: 500,
     })
+  })
+
+  it('reads the memory store of the agent when set', () => {
+    expect(
+      chantierAgentConfig({ ...set, CHANTIER_MEMORY_STORE_ID: 'memstore_1' })?.memoryStoreId,
+    ).toBe('memstore_1')
   })
 
   it('falls back on the default budget when the one set is not a number', () => {

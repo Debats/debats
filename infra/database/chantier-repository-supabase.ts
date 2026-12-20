@@ -1,6 +1,7 @@
 import { Effect } from 'effect'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { Chantier, ChantierMessage, isChantierStatus } from '../../domain/entities/chantier'
+import { ChantierLesson, isLessonStatus } from '../../domain/entities/chantier-lesson'
 import {
   ChantierRepository,
   ChantierUpdate,
@@ -9,6 +10,7 @@ import {
 } from '../../domain/repositories/chantier-repository'
 import { databaseError } from './database-error'
 import { AgentSpend } from '../../domain/services/chantier-budget'
+import { ProposedLesson } from '../../domain/services/chantier-lessons'
 import { ChantierSource } from '../../domain/services/chantier-sources'
 
 /** The two columns are set and null together: the table says so */
@@ -48,6 +50,21 @@ function mapMessage(row: Record<string, unknown>): ChantierMessage {
     text: row.text as string,
     eventId: (row.event_id as string) ?? null,
     createdAt: new Date(row.created_at as string),
+  }
+}
+
+function mapLesson(row: Record<string, unknown>): ChantierLesson {
+  const status = row.status as string
+  if (!isLessonStatus(status)) throw new Error(`Unknown lesson status « ${status} »`)
+  return {
+    id: row.id as string,
+    chantierId: row.chantier_id as string,
+    title: row.title as string,
+    text: row.text as string,
+    status,
+    createdAt: new Date(row.created_at as string),
+    settledBy: (row.settled_by as string) ?? null,
+    settledAt: row.settled_at ? new Date(row.settled_at as string) : null,
   }
 }
 
@@ -246,6 +263,64 @@ export function createChantierRepository(supabase: SupabaseClient): ChantierRepo
           return data.map((row) => ({ url: row.url as string, note: row.note as string }))
         },
         catch: (error) => databaseError('Failed to fetch chantier sources', error),
+      }),
+
+    proposeLesson: (chantierId: string, { title, text }: ProposedLesson) =>
+      Effect.tryPromise({
+        try: async () => {
+          const { data, error } = await supabase
+            .from('chantier_lessons')
+            .insert({ chantier_id: chantierId, title, text })
+            .select()
+            .single()
+          if (error) throw error
+          return mapLesson(data)
+        },
+        catch: (error) => databaseError('Failed to keep a proposed lesson', error),
+      }),
+
+    findLesson: (id: string) =>
+      Effect.tryPromise({
+        try: async () => {
+          const { data, error } = await supabase
+            .from('chantier_lessons')
+            .select()
+            .eq('id', id)
+            .maybeSingle()
+          if (error) throw error
+          return data ? mapLesson(data) : null
+        },
+        catch: (error) => databaseError('Failed to fetch a lesson', error),
+      }),
+
+    findProposedLessons: (chantierId: string) =>
+      Effect.tryPromise({
+        try: async () => {
+          const { data, error } = await supabase
+            .from('chantier_lessons')
+            .select()
+            .eq('chantier_id', chantierId)
+            .eq('status', 'proposed')
+            .order('created_at', { ascending: true })
+          if (error) throw error
+          return data.map(mapLesson)
+        },
+        catch: (error) => databaseError('Failed to fetch proposed lessons', error),
+      }),
+
+    settleLesson: (id: string, status: 'kept' | 'dismissed', settledBy: string) =>
+      Effect.tryPromise({
+        try: async () => {
+          const { data, error } = await supabase
+            .from('chantier_lessons')
+            .update({ status, settled_by: settledBy, settled_at: new Date().toISOString() })
+            .eq('id', id)
+            .select()
+            .maybeSingle()
+          if (error) throw error
+          return data ? mapLesson(data) : null
+        },
+        catch: (error) => databaseError('Failed to settle a lesson', error),
       }),
 
     /* Neither updated_at nor updated_by: nobody edited the chantier, and the list is ordered by its last touch */

@@ -1,5 +1,6 @@
 import { Effect, Layer } from 'effect'
 import { Chantier, ChantierMessage } from '../entities/chantier'
+import { ChantierLesson } from '../entities/chantier-lesson'
 import {
   ChantierRepository,
   ChantierUpdate,
@@ -37,9 +38,22 @@ export const aChantier = (overrides: Partial<Chantier> = {}): Chantier => ({
   ...overrides,
 })
 
+export const aLesson = (overrides: Partial<ChantierLesson> = {}): ChantierLesson => ({
+  id: 'lesson-1',
+  chantierId: 'chantier-1',
+  title: 'Un porte-parole engage son organisation',
+  text: 'Quand le « nous » inclut l’orateur et que la phrase tranche, deux prises de position : l’organisation et la personne.',
+  status: 'proposed',
+  createdAt: new Date('2026-12-20T10:00:00Z'),
+  settledBy: null,
+  settledAt: null,
+  ...overrides,
+})
+
 /** A chantier repository in memory: what a test seeds, and what the command wrote */
-export function inMemoryChantiers(seed: Chantier[] = []) {
+export function inMemoryChantiers(seed: Chantier[] = [], lessonSeed: ChantierLesson[] = []) {
   const rows = new Map(seed.map((chantier) => [chantier.id, chantier]))
+  const lessons = new Map(lessonSeed.map((lesson) => [lesson.id, lesson]))
   const messages: ChantierMessage[] = []
   const unheard: (UnheardNotice & { chantierId: string; draftId?: string })[] = []
   const sources: (ChantierSource & { chantierId: string })[] = []
@@ -117,6 +131,27 @@ export function inMemoryChantiers(seed: Chantier[] = []) {
       Effect.sync(() =>
         sources.filter((s) => s.chantierId === chantierId).map(({ url, note }) => ({ url, note })),
       ),
+    proposeLesson: (chantierId, proposed) =>
+      Effect.sync(() => {
+        const lesson = aLesson({ id: `lesson-${lessons.size + 1}`, chantierId, ...proposed })
+        lessons.set(lesson.id, lesson)
+        return lesson
+      }),
+    findLesson: (id) => Effect.sync(() => lessons.get(id) ?? null),
+    findProposedLessons: (chantierId) =>
+      Effect.sync(() =>
+        Array.from(lessons.values()).filter(
+          (lesson) => lesson.chantierId === chantierId && lesson.status === 'proposed',
+        ),
+      ),
+    settleLesson: (id, status, settledBy) =>
+      Effect.sync(() => {
+        const current = lessons.get(id)
+        if (!current) return null
+        const settled = { ...current, status, settledBy, settledAt: new Date() }
+        lessons.set(id, settled)
+        return settled
+      }),
     keepSpend: (id, spend) =>
       Effect.sync(() => {
         const current = rows.get(id)
@@ -131,7 +166,7 @@ export function inMemoryChantiers(seed: Chantier[] = []) {
       }),
   }
 
-  return { repository, rows, messages, unheard, sources }
+  return { repository, rows, messages, unheard, sources, lessons }
 }
 
 export type AgentCalls = {

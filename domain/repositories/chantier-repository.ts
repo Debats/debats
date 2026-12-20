@@ -5,7 +5,9 @@ import {
   ChantierMessageRole,
   ChantierStatus,
 } from '../entities/chantier'
+import { ChantierLesson } from '../entities/chantier-lesson'
 import { AgentSpend } from '../services/chantier-budget'
+import { ProposedLesson } from '../services/chantier-lessons'
 import { ChantierSource } from '../services/chantier-sources'
 import { DatabaseError } from './errors'
 
@@ -84,6 +86,19 @@ export interface ChantierRepository {
   ): Effect.Effect<void, DatabaseError>
   /** The notebook of the chantier, in the order the addresses were first noted */
   findSources(chantierId: string): Effect.Effect<ChantierSource[], DatabaseError>
+  /** Keeps a lesson the agent proposes, until a person keeps or dismisses it */
+  proposeLesson(
+    chantierId: string,
+    lesson: ProposedLesson,
+  ): Effect.Effect<ChantierLesson, DatabaseError>
+  findLesson(id: string): Effect.Effect<ChantierLesson | null, DatabaseError>
+  /** The lessons of a chantier nobody kept or dismissed yet, the oldest first */
+  findProposedLessons(chantierId: string): Effect.Effect<ChantierLesson[], DatabaseError>
+  settleLesson(
+    id: string,
+    status: 'kept' | 'dismissed',
+    settledBy: string,
+  ): Effect.Effect<ChantierLesson | null, DatabaseError>
   /** Keeps what the agent of a closed chantier spent. Not a person's edit: the chantier keeps its place in the list and its last editor */
   keepSpend(id: string, spend: AgentSpend): Effect.Effect<void, DatabaseError>
   /** Removes the chantier with everything it owns: its conversation and the drafts it produced */

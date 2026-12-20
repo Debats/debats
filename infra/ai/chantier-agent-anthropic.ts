@@ -10,7 +10,11 @@ import {
 import { capPushedFurther } from '../../domain/services/chantier-budget'
 import { chantierTitle } from '../../domain/services/chantier-title'
 import { SITE_URL } from '../../app/site'
-import { chantierOpeningMessage, chantierTakeoverMessage } from './chantier-agent-prompt'
+import {
+  chantierMemoryInstructions,
+  chantierOpeningMessage,
+  chantierTakeoverMessage,
+} from './chantier-agent-prompt'
 import { isIdle, isStep, newsOf, SessionEventLike, spendReadingOf } from './chantier-session-news'
 
 /**
@@ -27,6 +31,8 @@ export interface ChantierAgentConfig {
   siteUrl: string
   /** The hard cap on what one session may spend, in US cents */
   budgetCents: number
+  /** The memory every session reads, and nobody but the site writes; null until it is set up */
+  memoryStoreId: string | null
 }
 
 export const DEFAULT_REPOSITORY_URL = 'https://github.com/Debats/debats'
@@ -59,6 +65,7 @@ export function chantierAgentConfig(
     /* The site itself, unless the agent is pointed at another one */
     siteUrl: env.DEBATS_URL || SITE_URL,
     budgetCents: Number(env.CHANTIER_BUDGET_CENTS) || DEFAULT_BUDGET_CENTS,
+    memoryStoreId: env.CHANTIER_MEMORY_STORE_ID || null,
   }
 }
 
@@ -168,6 +175,16 @@ export function createChantierAgent(config: ChantierAgentConfig | null): Chantie
             url: config.repositoryUrl,
             ...(config.repositoryToken ? { authorization_token: config.repositoryToken } : {}),
           },
+          ...(config.memoryStoreId
+            ? [
+                {
+                  type: 'memory_store' as const,
+                  memory_store_id: config.memoryStoreId,
+                  access: 'read_only' as const,
+                  instructions: chantierMemoryInstructions(chantier.id),
+                },
+              ]
+            : []),
         ],
         initial_events: [{ type: 'user.message', content: [{ type: 'text', text: firstMessage }] }],
       })

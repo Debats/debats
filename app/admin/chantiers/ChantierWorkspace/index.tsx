@@ -3,6 +3,7 @@
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Chantier, ChantierMessage, hasAgent, isOpen } from '../../../../domain/entities/chantier'
+import { ChantierLesson } from '../../../../domain/entities/chantier-lesson'
 import { Sheet } from '../../../../components/ui/DialogueSheet'
 import { AgentBudget } from '../../../../domain/services/chantier-budget'
 import { contextWorthReducing } from '../../../../domain/services/chantier-context'
@@ -16,6 +17,7 @@ import ChantierBudget from '../ChantierBudget'
 import ChantierDialogue from '../ChantierDialogue'
 import ContextReduction from '../ContextReduction'
 import PendingReviews from '../PendingReviews'
+import ProposedLesson from '../_components/ProposedLesson'
 import { CHANTIERS_PATH } from '../hrefs'
 import styles from './ChantierWorkspace.module.css'
 
@@ -28,6 +30,8 @@ interface ChantierWorkspaceProps {
   reviewsWaiting: number
   /** How many pages the notebook of the chantier holds, as the page last read */
   sourcesNoted: number
+  /** What the agent proposed to remember, that nobody kept or dismissed yet */
+  lessons: ChantierLesson[]
   /** What became of the drafts, in one line */
   tally: string
   /** The drafts of the chantier, as the server rendered them */
@@ -49,6 +53,7 @@ export default function ChantierWorkspace({
   budget: initialBudget,
   reviewsWaiting: reviewsRead,
   sourcesNoted,
+  lessons: initialLessons,
   tally,
   children,
 }: ChantierWorkspaceProps) {
@@ -57,6 +62,7 @@ export default function ChantierWorkspace({
   const [messages, setMessages] = useState(initialMessages)
   const [sheet, setSheet] = useState<Sheet>('bar')
   const [budget, setBudget] = useState(initialBudget)
+  const [lessons, setLessons] = useState(initialLessons)
   /* The page rereads the count after each review; handing the reviews over empties it before the page says so */
   const [reviewsWaiting, setReviewsWaiting] = useState(reviewsRead)
   const [reviewsSeen, setReviewsSeen] = useState(reviewsRead)
@@ -75,12 +81,19 @@ export default function ChantierWorkspace({
   }, [messages.length])
 
   const took = useCallback(
-    (next: Chantier, all: ChantierMessage[], spent: AgentBudget | null, waiting: number) => {
+    (
+      next: Chantier,
+      all: ChantierMessage[],
+      spent: AgentBudget | null,
+      waiting: number,
+      proposed: ChantierLesson[],
+    ) => {
       const grew = all.length > heard.current
       setChantier(next)
       setMessages(all)
       setBudget(spent)
       setReviewsWaiting(waiting)
+      setLessons(proposed)
       if (grew) setSheet((current) => (current === 'bar' ? 'half' : current))
       if (grew || next.status !== 'working') router.refresh()
     },
@@ -95,7 +108,7 @@ export default function ChantierWorkspace({
         setError(result.message)
         return
       }
-      took(result.chantier, result.messages, result.budget, result.reviewsWaiting)
+      took(result.chantier, result.messages, result.budget, result.reviewsWaiting, result.lessons)
     }
     const timer = setInterval(() => void poll(), POLL_MS)
     return () => clearInterval(timer)
@@ -136,6 +149,10 @@ export default function ChantierWorkspace({
     setChantier(next)
     setMessages((current) => [...current, ...notices])
     setReviewsWaiting(0)
+  }, [])
+
+  const lessonSettled = useCallback((lessonId: string) => {
+    setLessons((current) => current.filter(({ id }) => id !== lessonId))
   }, [])
 
   /* A new session, at work: the budget the page holds was the old one's, and the next news brings the new one */
@@ -203,6 +220,9 @@ export default function ChantierWorkspace({
             onPush={() => void pushBudget()}
           />
         )}
+        {lessons.map((lesson) => (
+          <ProposedLesson key={lesson.id} lesson={lesson} onSettled={lessonSettled} />
+        ))}
         {agentListens && reviewsWaiting > 0 && (
           <PendingReviews
             chantierId={chantier.id}

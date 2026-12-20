@@ -173,6 +173,54 @@ export type Database = {
           },
         ]
       }
+      chantier_lessons: {
+        Row: {
+          chantier_id: string
+          created_at: string
+          id: string
+          settled_at: string | null
+          settled_by: string | null
+          status: string
+          text: string
+          title: string
+        }
+        Insert: {
+          chantier_id: string
+          created_at?: string
+          id?: string
+          settled_at?: string | null
+          settled_by?: string | null
+          status?: string
+          text: string
+          title: string
+        }
+        Update: {
+          chantier_id?: string
+          created_at?: string
+          id?: string
+          settled_at?: string | null
+          settled_by?: string | null
+          status?: string
+          text?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chantier_lessons_chantier_id_fkey"
+            columns: ["chantier_id"]
+            isOneToOne: false
+            referencedRelation: "chantiers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chantier_lessons_settled_by_fkey"
+            columns: ["settled_by"]
+            isOneToOne: false
+            referencedRelation: "contributors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chantier_sources: {
         Row: {
           chantier_id: string
