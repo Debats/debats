@@ -150,14 +150,20 @@ export type ChantierTakeover = {
  * The message that opens the session a chantier carries on in once its
  * context was reduced. The agent is the same and the work is under way:
  * it is told what was said, where the drafts are when it needs them, and
- * asked for a line, not for a title, an inventory or a new search.
+ * asked for a line, not for a title, an inventory or a new search. A
+ * session given the memory reads it first: told to wait, it would
+ * otherwise go back to work without it.
  */
-export function chantierTakeoverMessage(chantier: ChantierTakeover, siteUrl: string) {
+export function chantierTakeoverMessage(
+  chantier: ChantierTakeover,
+  siteUrl: string,
+  { remembers }: { remembers: boolean },
+) {
   const named = chantier.title ? `, intitulé « ${chantier.title} »` : ''
   const said = chantier.handover
     ? `
 
-Ce qui s’est dit jusqu’ici entre la personne et vous, à lire comme votre propre mémoire :
+Ce qui s’est dit jusqu’ici entre la personne et vous, à lire comme vos propres souvenirs :
 
 ${chantier.handover}`
     : ''
@@ -172,7 +178,7 @@ Consigne : ${chantier.brief}${said}
 
 ${whereTheSiteIs(chantier.id, siteUrl)}
 
-Ne relisez pas tout : GET /api/drafts?chantier=${chantier.id} vous rend l'état des brouillons (à relire, renvoyé en révision avec sa demande, rejeté avec son motif) quand vous en avez besoin. ${notebook} Le titre du chantier est déjà donné : pas de ligne « # ». Répondez en une ligne que vous êtes prêt, sans rien chercher ni refaire, et attendez la suite.`
+Ne relisez pas tout : GET /api/drafts?chantier=${chantier.id} vous rend l'état des brouillons (à relire, renvoyé en révision avec sa demande, rejeté avec son motif) quand vous en avez besoin. ${notebook} Le titre du chantier est déjà donné : pas de ligne « # ». ${remembers ? 'Avant de répondre, lisez d’abord votre mémoire en entier, comme ses consignes le demandent. ' : ''}Répondez en une ligne que vous êtes prêt, sans rien chercher ni refaire, et attendez la suite.`
 }
 
 /**

@@ -79,7 +79,7 @@ describe('chantierTakeoverMessage', () => {
   }
 
   it('tells the new session it carries on a chantier under way, with what was said so far', () => {
-    const message = chantierTakeoverMessage(taken, SITE)
+    const message = chantierTakeoverMessage(taken, SITE, { remembers: false })
 
     expect(message).toContain('Chantier chantier-3, intitulé « La taxe Zucman »')
     expect(message).toContain('Consigne : Qui s’est positionné sur la taxe Zucman ?')
@@ -90,29 +90,43 @@ describe('chantierTakeoverMessage', () => {
   })
 
   it('asks for no title, no inventory and no new search: a line to say it is ready', () => {
-    const message = chantierTakeoverMessage(taken, SITE)
+    const message = chantierTakeoverMessage(taken, SITE, { remembers: false })
 
     expect(message).toContain('pas de ligne « # »')
     expect(message).toContain('GET /api/drafts?chantier=chantier-3')
     expect(message).toContain('en une ligne')
   })
 
+  it('asks the agent to read its memory before saying it is ready, when the session has one', () => {
+    const message = chantierTakeoverMessage(taken, SITE, { remembers: true })
+
+    expect(message).toContain('lisez d’abord votre mémoire en entier')
+  })
+
+  it('says nothing of a memory the session was not given', () => {
+    expect(chantierTakeoverMessage(taken, SITE, { remembers: false })).not.toContain('mémoire')
+  })
+
   it('points at the notebook of sources, to be read again before searching anew', () => {
-    const message = chantierTakeoverMessage(taken, SITE)
+    const message = chantierTakeoverMessage(taken, SITE, { remembers: false })
 
     expect(message).toContain('compte 37 adresses')
     expect(message).toContain('GET /api/chantiers/chantier-3/sources')
   })
 
   it('says the notebook is empty when the session before noted nothing, and to keep it from now on', () => {
-    const message = chantierTakeoverMessage({ ...taken, notedSources: 0 }, SITE)
+    const message = chantierTakeoverMessage({ ...taken, notedSources: 0 }, SITE, {
+      remembers: false,
+    })
 
     expect(message).toContain('carnet de sources est vide')
     expect(message).toContain('POST /api/chantiers/chantier-3/sources')
   })
 
   it('says so when nothing was said before', () => {
-    const message = chantierTakeoverMessage({ ...taken, title: null, handover: null }, SITE)
+    const message = chantierTakeoverMessage({ ...taken, title: null, handover: null }, SITE, {
+      remembers: false,
+    })
 
     expect(message).toContain('Chantier chantier-3, repris')
     expect(message).not.toContain('intitulé')

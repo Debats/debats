@@ -195,7 +195,12 @@ export function createChantierAgent(config: ChantierAgentConfig | null): Chantie
     open: (chantier) => sessionOpenedOn(chantier, chantierOpeningMessage(chantier, config.siteUrl)),
 
     reopen: (chantier) =>
-      sessionOpenedOn(chantier, chantierTakeoverMessage(chantier, config.siteUrl)),
+      sessionOpenedOn(
+        chantier,
+        chantierTakeoverMessage(chantier, config.siteUrl, {
+          remembers: config.memoryStoreId !== null,
+        }),
+      ),
 
     tell: (sessionId, text) =>
       Effect.asVoid(
