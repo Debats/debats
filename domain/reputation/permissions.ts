@@ -67,6 +67,7 @@ const ACTIONS = {
   delete_occupation: Rank.Idealiste,
   delete_minor_subject: Rank.Idealiste,
   merge_subjects: Rank.Idealiste,
+  move_position: Rank.Idealiste,
   delete_minor_personality: Rank.Idealiste,
   delete_argument: Rank.Idealiste,
   delete_position: Rank.Idealiste,

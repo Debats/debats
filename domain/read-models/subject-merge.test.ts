@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseMergeTarget, proposedFates, subjectMergeHref } from './subject-merge'
+import { parseOtherSubject, proposedFates, subjectMergeHref } from './subject-merge'
 
 describe('proposedFates', () => {
   const kept = [
@@ -32,10 +32,10 @@ describe('the address of the merge page', () => {
   })
 
   it('reads the subject chosen, never the subject itself', () => {
-    expect(parseMergeTarget('le-montant-du-smic', 'le-smic')).toBe('le-montant-du-smic')
-    expect(parseMergeTarget('le-smic', 'le-smic')).toBeNull()
-    expect(parseMergeTarget(undefined, 'le-smic')).toBeNull()
-    expect(parseMergeTarget(['a', 'b'], 'le-smic')).toBeNull()
-    expect(parseMergeTarget('', 'le-smic')).toBeNull()
+    expect(parseOtherSubject('le-montant-du-smic', 'le-smic')).toBe('le-montant-du-smic')
+    expect(parseOtherSubject('le-smic', 'le-smic')).toBeNull()
+    expect(parseOtherSubject(undefined, 'le-smic')).toBeNull()
+    expect(parseOtherSubject(['a', 'b'], 'le-smic')).toBeNull()
+    expect(parseOtherSubject('', 'le-smic')).toBeNull()
   })
 })

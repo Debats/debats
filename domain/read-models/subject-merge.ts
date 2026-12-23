@@ -8,8 +8,8 @@ import { subjectHref } from './hrefs'
 export const subjectMergeHref = (slug: string, intoSlug?: string): string =>
   `${subjectHref(slug)}/fusionner${intoSlug ? `?dans=${encodeURIComponent(intoSlug)}` : ''}`
 
-/** The slug of the subject chosen to remain, as the address carries it; never the subject itself */
-export const parseMergeTarget = (
+/** The slug of the other subject chosen, as the address carries it; never the subject itself */
+export const parseOtherSubject = (
   param: string | string[] | undefined,
   slug: string,
 ): string | null => (typeof param === 'string' && param !== '' && param !== slug ? param : null)

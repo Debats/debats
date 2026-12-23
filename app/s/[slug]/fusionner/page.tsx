@@ -11,15 +11,15 @@ import { canPerform } from '../../../../domain/reputation/permissions'
 import { subjectHref } from '../../../../domain/read-models/hrefs'
 import { positionAuthorsCount } from '../../../../domain/read-models/subject-positions-summary'
 import {
-  parseMergeTarget,
+  parseOtherSubject,
   proposedFates,
   subjectMergeHref,
 } from '../../../../domain/read-models/subject-merge'
 import { getAuthenticatedContributor } from '../../../actions/get-authenticated-contributor'
 import ContentWithSidebar from '../../../../components/layout/ContentWithSidebar'
 import FormPageHeader from '../../../../components/layout/FormPageHeader'
-import MergeTargetPicker from './MergeTargetPicker'
-import MergeSubjectsForm from './MergeSubjectsForm'
+import MergeTargetPicker from './_components/MergeTargetPicker'
+import MergeSubjectsForm from './_components/MergeSubjectsForm'
 
 interface PageProps {
   params: Promise<{ slug: string }>
@@ -48,7 +48,7 @@ export default async function MergeSubjectPage({ params, searchParams }: PagePro
   const subjects = createSubjectRepository(supabase)
   const positions = createPositionRepository(supabase)
 
-  const targetSlug = parseMergeTarget(dans, slug)
+  const targetSlug = parseOtherSubject(dans, slug)
   const [absorbed, kept] = await Promise.all([
     Effect.runPromise(subjects.findBySlug(slug)),
     targetSlug ? Effect.runPromise(subjects.findBySlug(targetSlug)) : null,

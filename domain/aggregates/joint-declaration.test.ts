@@ -9,6 +9,7 @@ import {
   engagedSubjectMerged,
   followEngagedSubject,
   followMergedPosition,
+  followMovedPosition,
   jointDeclarationPublished,
   NO_POSITION_TAKEN,
   positionTaken,
@@ -20,6 +21,7 @@ import {
   POSITION_ALREADY_TAKEN,
   subjectDisengaged,
   takenPositionMerged,
+  takenPositionMoved,
   takePosition,
   withdrawSignatory,
 } from './joint-declaration'
@@ -172,6 +174,29 @@ describe('what happens to the text when a position leaves the site', () => {
 
   it('has nothing to say of the merge of a position it does not take', () => {
     expect(followMergedPosition('another-position', 'position-media-merged')(state)).toEqual([])
+  })
+
+  it('follows the position it takes, and only that one, when it moves to another subject', () => {
+    expect(followMovedPosition('position-media', 'subject-press')(state)).toEqual([
+      takenPositionMoved('position-media', 'subject-press', 'position-media'),
+    ])
+    expect(followMovedPosition('position-media', 'subject-press', 'position-press')(state)).toEqual(
+      [takenPositionMoved('position-media', 'subject-press', 'position-press')],
+    )
+    expect(followMovedPosition('another-position', 'subject-press')(state)).toEqual([])
+  })
+
+  it('takes the position moved on its new subject, in the same words', () => {
+    const moved = stateOf(
+      published,
+      positionTaken(onMedia),
+      positionTaken(onAi),
+      takenPositionMoved('position-media', 'subject-press', 'position-press'),
+    )
+    expect(moved.positions).toEqual([
+      { ...onMedia, subjectId: 'subject-press', positionId: 'position-press' },
+      onAi,
+    ])
   })
 
   it('stops engaging a subject that is deleted', () => {

@@ -97,6 +97,7 @@ describe('Reputation System', () => {
       const idealisteActions: Action[] = [
         'delete_minor_subject',
         'merge_subjects',
+        'move_position',
         'delete_minor_personality',
         'delete_argument',
         'delete_position',

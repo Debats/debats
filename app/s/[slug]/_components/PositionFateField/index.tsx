@@ -1,24 +1,23 @@
 import { plural } from '../../../../../lib/plural'
 import Select from '../../../../../components/ui/Select'
-import styles from './MergeSubjectsForm.module.css'
+import styles from './PositionFateField.module.css'
 
 /** The choice that carries the position over as it is, rather than folding it into another */
 export const CARRIED_OVER = ''
 
 interface PositionFateFieldProps {
   position: { id: string; title: string; voices: number }
-  keptSubjectTitle: string
-  keptPositions: Array<{ id: string; title: string }>
-  /** The position of the subject that remains it is folded into, or `CARRIED_OVER` */
+  /** The subject it goes to, and the open positions of that subject */
+  destination: { title: string; positions: Array<{ id: string; title: string }> }
+  /** The position of that subject it is folded into, or `CARRIED_OVER` */
   value: string
   onChange: (value: string) => void
 }
 
-/** What becomes of one position of the subject that disappears */
+/** What becomes of one position on the subject it goes to */
 export default function PositionFateField({
   position,
-  keptSubjectTitle,
-  keptPositions,
+  destination,
   value,
   onChange,
 }: PositionFateFieldProps) {
@@ -30,10 +29,10 @@ export default function PositionFateField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         options={[
-          { value: CARRIED_OVER, label: `La reporter telle quelle sur « ${keptSubjectTitle} »` },
-          ...keptPositions.map((kept) => ({
-            value: kept.id,
-            label: `La fondre dans « ${kept.title} »`,
+          { value: CARRIED_OVER, label: `La reporter telle quelle sur « ${destination.title} »` },
+          ...destination.positions.map((own) => ({
+            value: own.id,
+            label: `La fondre dans « ${own.title} »`,
           })),
         ]}
       />

@@ -149,6 +149,34 @@ export const subjectAbsorbed = (
   payload: { subjectId, positions: [...positions] },
 })
 
+export const positionMovedToSubject = (
+  position: { positionId: string; slug: string },
+  subjectId: string,
+  into?: string,
+): SubjectEvent => ({
+  type: 'PositionMovedToSubject',
+  payload: {
+    positionId: position.positionId,
+    slug: position.slug,
+    subjectId,
+    ...(into ? { into } : {}),
+  },
+})
+
+export const positionReceived = (subjectId: string, position: CarriedPosition): SubjectEvent => ({
+  type: 'PositionReceived',
+  payload: { subjectId, position },
+})
+
+export const positionFoldedIn = (
+  subjectId: string,
+  positionId: string,
+  into: string,
+): SubjectEvent => ({
+  type: 'PositionFoldedIn',
+  payload: { subjectId, positionId, into },
+})
+
 /* Decisions: what a command asks of the subject, decided from its state */
 
 export type SubjectDecision = Decision<SubjectState, SubjectEvent>
@@ -313,9 +341,12 @@ const foldIntoPositionGone = (state: SubjectState, fates: readonly PositionFate[
  * positions gone included.
  */
 function nameAlreadyTaken(state: SubjectState, carried: readonly Position[]) {
-  const twin = carried.find((p) => state.positions.some((own) => own.position.slug === p.slug))
+  const twin = carried.find((p) => hasNamesake(state, p))
   return twin && sameNameOnTarget(twin.title)
 }
+
+const hasNamesake = (state: SubjectState, position: Position) =>
+  state.positions.some((own) => own.position.slug === position.slug)
 
 /** The verdicts between two positions carried over follow them; one on a position folded is lost */
 const judgementsCarried = (absorbed: SubjectState, carried: readonly Position[]): SubjectEvent[] =>
@@ -350,6 +381,39 @@ function linksInherited(state: SubjectState, absorbed: SubjectState): SubjectEve
     .filter((id) => id !== state.subject.id && !state.relatedSubjectIds.includes(id))
     .map(subjectLinked)
 }
+
+export const DESTINATION_POSITION_GONE = 'La position du sujet d’arrivée n’existe plus.'
+export const sameNameOnDestination = (title: string) =>
+  `Le sujet d’arrivée a déjà une position nommée « ${title} » : fondez-la dans celle-ci, ou renommez-la d’abord.`
+
+/** The position leaves for another subject; what was judged of it here stays behind, and is lost */
+export const movePositionTo =
+  (subjectId: string, { positionId, into }: PositionFate): SubjectDecision =>
+  (state) => {
+    const position = findPosition(state, positionId)
+    return position
+      ? Either.right([positionMovedToSubject({ positionId, slug: position.slug }, subjectId, into)])
+      : refused(POSITION_NOT_FOUND)
+  }
+
+/**
+ * The subject takes a position of another one, as that one stood before the
+ * move: as a position of its own, whose name must be free, or folded into one
+ * it still has.
+ */
+export const receivePosition =
+  (from: SubjectState, { positionId, into }: PositionFate): SubjectDecision =>
+  (state) => {
+    const position = findPosition(from, positionId)
+    if (!position) return refused(POSITION_NOT_FOUND)
+    if (into)
+      return findPosition(state, into)
+        ? Either.right([positionFoldedIn(from.subject.id, positionId, into)])
+        : refused(DESTINATION_POSITION_GONE)
+    return hasNamesake(state, position)
+      ? refused(sameNameOnDestination(position.title))
+      : Either.right([positionReceived(from.subject.id, asCarried(position))])
+  }
 
 /** A subject linked to one merged into another: its link follows, unless it already had it */
 export const followMergedSubject =
@@ -451,6 +515,24 @@ function apply(
       return positionGone(state, event.payload.sourceId, stored.occurredAt)
     case 'PositionRemoved':
       return positionGone(state, event.payload.positionId, stored.occurredAt)
+    case 'PositionMovedToSubject':
+      // Folded, it is gone and its name stays taken; carried over, it left with its name
+      return event.payload.into
+        ? positionGone(state, event.payload.positionId, stored.occurredAt)
+        : positionLeft(state, event.payload.positionId)
+    case 'PositionReceived':
+      return {
+        ...state,
+        positions: [
+          ...state.positions,
+          {
+            position: carriedPositionFrom(stored, state.subject.id, event.payload.position),
+            deletedAt: null,
+          },
+        ],
+      }
+    case 'PositionFoldedIn':
+      return state
     case 'PositionsJudged': {
       const [a, b] = event.payload.positionIds
       return {
@@ -466,11 +548,23 @@ function apply(
 
 /** A position that is gone takes the verdicts on it with it */
 function positionGone(state: SubjectState, positionId: string, at: Date): SubjectState {
-  return {
-    ...mapPosition(state, positionId, (p) => ({ ...p, deletedAt: at })),
-    judgements: state.judgements.filter(({ positionIds }) => !positionIds.includes(positionId)),
-  }
+  return withoutJudgementsOn(
+    mapPosition(state, positionId, (p) => ({ ...p, deletedAt: at })),
+    positionId,
+  )
 }
+
+/** A position now another subject's is no longer one of this subject's, not even a past one */
+const positionLeft = (state: SubjectState, positionId: string): SubjectState =>
+  withoutJudgementsOn(
+    { ...state, positions: state.positions.filter((p) => p.position.id !== positionId) },
+    positionId,
+  )
+
+const withoutJudgementsOn = (state: SubjectState, positionId: string): SubjectState => ({
+  ...state,
+  judgements: state.judgements.filter(({ positionIds }) => !positionIds.includes(positionId)),
+})
 
 function mapPosition(
   state: SubjectState,
@@ -497,7 +591,7 @@ function subjectFrom(stored: StoredEvent, payload: SubjectContent): Subject {
   })
 }
 
-/** A position carried over by a merge: added by its author on its day, changed by the merge */
+/** A position carried over from another subject: added by its author on its day, changed by the move */
 function carriedPositionFrom(
   stored: StoredEvent,
   subjectId: string,

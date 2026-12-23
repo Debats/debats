@@ -133,6 +133,15 @@ export const engagedSubjectMerged = (
   payload: { sourcePositionId, subjectId, positionId },
 })
 
+export const takenPositionMoved = (
+  sourcePositionId: string,
+  subjectId: string,
+  positionId: string,
+): JointDeclarationEvent => ({
+  type: 'TakenPositionMoved',
+  payload: { sourcePositionId, subjectId, positionId },
+})
+
 export const subjectDisengaged = (subjectId: string): JointDeclarationEvent => ({
   type: 'SubjectDisengaged',
   payload: { subjectId },
@@ -231,6 +240,17 @@ export const followEngagedSubject =
         engagedSubjectMerged(taken.positionId, targetSubjectId, positionAfter(taken.positionId)),
       )
 
+/**
+ * The text follows a position it takes to another subject, where it may have
+ * been folded `into` one; the others it takes on the subject left behind stay.
+ */
+export const followMovedPosition =
+  (positionId: string, subjectId: string, into?: string): JointDeclarationCascade =>
+  (state) =>
+    takes(state.positions, positionId)
+      ? [takenPositionMoved(positionId, subjectId, into ?? positionId)]
+      : []
+
 /** The text stops engaging a subject that leaves the site, with the statements made on it */
 export const disengageFrom =
   (subjectId: string): JointDeclarationCascade =>
@@ -297,6 +317,7 @@ function apply(
         }
       )
     case 'EngagedSubjectMerged':
+    case 'TakenPositionMoved':
       return (
         state && {
           ...touched(state, stored),

@@ -9,11 +9,12 @@ import { StoredEvent } from '../../domain/events/event-store'
 import { orderedPair } from '../../domain/value-objects/pair'
 import { PrismaTransaction } from '../prisma/client'
 import { leadDraftsToSubject } from './drafts-of-merged-subject'
+import { leadDraftsToMovedPosition } from './drafts-of-moved-position'
 import { auditOf, changedBy, projectorOf } from './projector'
 
 /**
- * Keeps subjects, positions, subject_themes and related_subjects in step
- * with the subject stream.
+ * Keeps subjects, positions, position_former_addresses, position_judgements,
+ * subject_themes and related_subjects in step with the subject stream.
  */
 export const projectSubject = projectorOf('subject', decodeSubjectEvent, apply)
 
@@ -57,7 +58,7 @@ async function apply(decoded: SubjectEvent, stored: StoredEvent, tx: PrismaTrans
       })
       return
     case 'PositionMergedInto':
-      return closePositions(tx, [decoded.payload.sourceId], stored.occurredAt)
+      return foldPosition(tx, stored, decoded.payload.sourceId, decoded.payload.targetId)
     case 'PositionRemoved':
       return closePositions(tx, [decoded.payload.positionId], stored.occurredAt)
     case 'PositionsJudged':
@@ -83,7 +84,46 @@ async function apply(decoded: SubjectEvent, stored: StoredEvent, tx: PrismaTrans
         data: { subject_id: subjectId, updated_at: stored.occurredAt },
       })
       return
+    case 'PositionMovedToSubject':
+      return moveAway(tx, stored, decoded.payload)
+    case 'PositionReceived':
+      await tx.positions.update({
+        where: { id: decoded.payload.position.positionId },
+        data: { subject_id: subjectId, updated_at: stored.occurredAt },
+      })
+      return
+    case 'PositionFoldedIn':
+      // The subject the position left closes it, and its statements record their own move
+      return
   }
+}
+
+/**
+ * The position is gone from the subject: closed when it was folded, moved by
+ * the subject that took it otherwise, whichever of the two events comes first.
+ * Its old address remembers where it now answers.
+ */
+async function moveAway(
+  tx: PrismaTransaction,
+  stored: StoredEvent,
+  payload: Extract<SubjectEvent, { type: 'PositionMovedToSubject' }>['payload'],
+) {
+  const { positionId, into, slug } = payload
+  if (into) await foldPosition(tx, stored, positionId, into)
+  else await forgetJudgementsOn(tx, [positionId])
+
+  const position_id = into ?? positionId
+  await tx.position_former_addresses.upsert({
+    where: { subject_id_slug: { subject_id: stored.streamId, slug } },
+    create: {
+      subject_id: stored.streamId,
+      slug,
+      position_id,
+      ...auditOf(stored, 'the former address of a position'),
+    },
+    update: { position_id, ...changedBy(stored) },
+  })
+  await leadDraftsToMovedPosition(tx, stored.streamId, payload)
 }
 
 /**
@@ -103,24 +143,50 @@ async function mergeAway(
     where: { id: subjectId },
     data: { ...deletedOn(stored.occurredAt), merged_into_id: payload.targetId },
   })
-  await closePositions(
-    tx,
-    payload.positions.filter((p) => p.into).map((p) => p.positionId),
-    stored.occurredAt,
-  )
+  for (const { positionId, into } of payload.positions) {
+    if (into) await foldPosition(tx, stored, positionId, into)
+  }
   await tx.related_subjects.deleteMany({
     where: { OR: [{ subject_id_1: subjectId }, { subject_id_2: subjectId }] },
   })
+  await handOverFormerAddresses(tx, subjectId, payload.targetId)
   await leadDraftsToSubject(tx, subjectId, payload.targetId, payload.positions)
+}
+
+/** The old address of a position redirects to the subject that remains, which must know where it went */
+async function handOverFormerAddresses(tx: PrismaTransaction, fromId: string, toId: string) {
+  const former = await tx.position_former_addresses.findMany({ where: { subject_id: fromId } })
+  await tx.position_former_addresses.createMany({
+    data: former.map((address) => ({ ...address, subject_id: toId })),
+    skipDuplicates: true,
+  })
 }
 
 /** A soft delete is a change of the row: it moves updated_at too */
 const deletedOn = (at: Date) => ({ deleted_at: at, updated_at: at })
 
+/** The position closes into another, which now answers at the addresses that led to it */
+async function foldPosition(
+  tx: PrismaTransaction,
+  stored: StoredEvent,
+  positionId: string,
+  into: string,
+) {
+  await closePositions(tx, [positionId], stored.occurredAt)
+  await tx.position_former_addresses.updateMany({
+    where: { position_id: positionId },
+    data: { position_id: into, ...changedBy(stored) },
+  })
+}
+
 /** Positions that are gone take with them what was judged of them */
 async function closePositions(tx: PrismaTransaction, positionIds: string[], at: Date) {
   if (positionIds.length === 0) return
   await tx.positions.updateMany({ where: { id: { in: positionIds } }, data: deletedOn(at) })
+  await forgetJudgementsOn(tx, positionIds)
+}
+
+async function forgetJudgementsOn(tx: PrismaTransaction, positionIds: string[]) {
   await tx.position_judgements.deleteMany({
     where: { OR: [{ position_id_1: { in: positionIds } }, { position_id_2: { in: positionIds } }] },
   })

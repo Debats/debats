@@ -1143,6 +1143,65 @@ export type Database = {
           },
         ]
       }
+      position_former_addresses: {
+        Row: {
+          created_at: string
+          created_by: string
+          position_id: string
+          slug: string
+          subject_id: string
+          updated_at: string
+          updated_by: string
+        }
+        Insert: {
+          created_at: string
+          created_by: string
+          position_id: string
+          slug: string
+          subject_id: string
+          updated_at: string
+          updated_by: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          position_id?: string
+          slug?: string
+          subject_id?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "position_former_addresses_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "contributors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "position_former_addresses_position_id_fkey"
+            columns: ["position_id"]
+            isOneToOne: false
+            referencedRelation: "positions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "position_former_addresses_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "position_former_addresses_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "contributors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       position_judgements: {
         Row: {
           compatible: boolean

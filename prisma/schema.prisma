@@ -494,46 +494,48 @@ model arguments {
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model contributors {
-  id                                                                         String                          @id(map: "user_profiles_pkey") @db.Uuid
-  reputation                                                                 Int?                            @default(0)
-  created_at                                                                 DateTime?                       @default(now()) @db.Timestamptz(6)
-  updated_at                                                                 DateTime?                       @default(now()) @db.Timestamptz(6)
-  argument_statements                                                        argument_statements[]
-  arguments_arguments_created_byTocontributors                               arguments[]                     @relation("arguments_created_byTocontributors")
-  arguments_arguments_updated_byTocontributors                               arguments[]                     @relation("arguments_updated_byTocontributors")
-  chantiers_chantiers_created_byTocontributors                               chantiers[]                     @relation("chantiers_created_byTocontributors")
-  chantiers_chantiers_updated_byTocontributors                               chantiers[]                     @relation("chantiers_updated_byTocontributors")
-  confirmations                                                              confirmations[]
-  users                                                                      users                           @relation(fields: [id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "user_profiles_id_fkey")
-  domain_events                                                              domain_events[]
-  flags_flags_created_byTocontributors                                       flags[]                         @relation("flags_created_byTocontributors")
-  flags_flags_updated_byTocontributors                                       flags[]                         @relation("flags_updated_byTocontributors")
-  invitations_invitations_invitee_idTocontributors                           invitations[]                   @relation("invitations_invitee_idTocontributors")
-  invitations_invitations_inviter_idTocontributors                           invitations[]                   @relation("invitations_inviter_idTocontributors")
-  joint_declaration_positions                                                joint_declaration_positions[]
-  joint_declaration_signatories                                              joint_declaration_signatories[]
-  joint_declarations_joint_declarations_created_byTocontributors             joint_declarations[]            @relation("joint_declarations_created_byTocontributors")
-  joint_declarations_joint_declarations_updated_byTocontributors             joint_declarations[]            @relation("joint_declarations_updated_byTocontributors")
-  occupation_families_occupation_families_created_byTocontributors           occupation_families[]           @relation("occupation_families_created_byTocontributors")
-  occupation_families_occupation_families_updated_byTocontributors           occupation_families[]           @relation("occupation_families_updated_byTocontributors")
-  occupations_occupations_created_byTocontributors                           occupations[]                   @relation("occupations_created_byTocontributors")
-  occupations_occupations_updated_byTocontributors                           occupations[]                   @relation("occupations_updated_byTocontributors")
-  organisation_memberships_organisation_memberships_created_byTocontributors organisation_memberships[]      @relation("organisation_memberships_created_byTocontributors")
-  organisation_memberships_organisation_memberships_updated_byTocontributors organisation_memberships[]      @relation("organisation_memberships_updated_byTocontributors")
-  organisations_organisations_created_byTocontributors                       organisations[]                 @relation("organisations_created_byTocontributors")
-  organisations_organisations_updated_byTocontributors                       organisations[]                 @relation("organisations_updated_byTocontributors")
-  position_judgements_position_judgements_created_byTocontributors           position_judgements[]           @relation("position_judgements_created_byTocontributors")
-  position_judgements_position_judgements_updated_byTocontributors           position_judgements[]           @relation("position_judgements_updated_byTocontributors")
-  positions                                                                  positions[]
-  public_figure_occupations                                                  public_figure_occupations[]
-  public_figures                                                             public_figures[]
-  related_subjects                                                           related_subjects[]
-  reputation_events                                                          reputation_events[]
-  statements                                                                 statements[]
-  subject_themes                                                             subject_themes[]
-  subjects                                                                   subjects[]
-  themes_themes_created_byTocontributors                                     themes[]                        @relation("themes_created_byTocontributors")
-  themes_themes_updated_byTocontributors                                     themes[]                        @relation("themes_updated_byTocontributors")
+  id                                                                           String                          @id(map: "user_profiles_pkey") @db.Uuid
+  reputation                                                                   Int?                            @default(0)
+  created_at                                                                   DateTime?                       @default(now()) @db.Timestamptz(6)
+  updated_at                                                                   DateTime?                       @default(now()) @db.Timestamptz(6)
+  argument_statements                                                          argument_statements[]
+  arguments_arguments_created_byTocontributors                                 arguments[]                     @relation("arguments_created_byTocontributors")
+  arguments_arguments_updated_byTocontributors                                 arguments[]                     @relation("arguments_updated_byTocontributors")
+  chantiers_chantiers_created_byTocontributors                                 chantiers[]                     @relation("chantiers_created_byTocontributors")
+  chantiers_chantiers_updated_byTocontributors                                 chantiers[]                     @relation("chantiers_updated_byTocontributors")
+  confirmations                                                                confirmations[]
+  users                                                                        users                           @relation(fields: [id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "user_profiles_id_fkey")
+  domain_events                                                                domain_events[]
+  flags_flags_created_byTocontributors                                         flags[]                         @relation("flags_created_byTocontributors")
+  flags_flags_updated_byTocontributors                                         flags[]                         @relation("flags_updated_byTocontributors")
+  invitations_invitations_invitee_idTocontributors                             invitations[]                   @relation("invitations_invitee_idTocontributors")
+  invitations_invitations_inviter_idTocontributors                             invitations[]                   @relation("invitations_inviter_idTocontributors")
+  joint_declaration_positions                                                  joint_declaration_positions[]
+  joint_declaration_signatories                                                joint_declaration_signatories[]
+  joint_declarations_joint_declarations_created_byTocontributors               joint_declarations[]            @relation("joint_declarations_created_byTocontributors")
+  joint_declarations_joint_declarations_updated_byTocontributors               joint_declarations[]            @relation("joint_declarations_updated_byTocontributors")
+  occupation_families_occupation_families_created_byTocontributors             occupation_families[]           @relation("occupation_families_created_byTocontributors")
+  occupation_families_occupation_families_updated_byTocontributors             occupation_families[]           @relation("occupation_families_updated_byTocontributors")
+  occupations_occupations_created_byTocontributors                             occupations[]                   @relation("occupations_created_byTocontributors")
+  occupations_occupations_updated_byTocontributors                             occupations[]                   @relation("occupations_updated_byTocontributors")
+  organisation_memberships_organisation_memberships_created_byTocontributors   organisation_memberships[]      @relation("organisation_memberships_created_byTocontributors")
+  organisation_memberships_organisation_memberships_updated_byTocontributors   organisation_memberships[]      @relation("organisation_memberships_updated_byTocontributors")
+  organisations_organisations_created_byTocontributors                         organisations[]                 @relation("organisations_created_byTocontributors")
+  organisations_organisations_updated_byTocontributors                         organisations[]                 @relation("organisations_updated_byTocontributors")
+  position_former_addresses_position_former_addresses_created_byTocontributors position_former_addresses[]     @relation("position_former_addresses_created_byTocontributors")
+  position_former_addresses_position_former_addresses_updated_byTocontributors position_former_addresses[]     @relation("position_former_addresses_updated_byTocontributors")
+  position_judgements_position_judgements_created_byTocontributors             position_judgements[]           @relation("position_judgements_created_byTocontributors")
+  position_judgements_position_judgements_updated_byTocontributors             position_judgements[]           @relation("position_judgements_updated_byTocontributors")
+  positions                                                                    positions[]
+  public_figure_occupations                                                    public_figure_occupations[]
+  public_figures                                                               public_figures[]
+  related_subjects                                                             related_subjects[]
+  reputation_events                                                            reputation_events[]
+  statements                                                                   statements[]
+  subject_themes                                                               subject_themes[]
+  subjects                                                                     subjects[]
+  themes_themes_created_byTocontributors                                       themes[]                        @relation("themes_created_byTocontributors")
+  themes_themes_updated_byTocontributors                                       themes[]                        @relation("themes_updated_byTocontributors")
 
   @@schema("public")
 }
@@ -721,6 +723,7 @@ model positions {
   deleted_at                                                       DateTime?                     @db.Timestamptz(6)
   slug                                                             String                        @db.VarChar(100)
   joint_declaration_positions                                      joint_declaration_positions[]
+  position_former_addresses                                        position_former_addresses[]
   position_judgements_position_judgements_position_id_1Topositions position_judgements[]         @relation("position_judgements_position_id_1Topositions")
   position_judgements_position_judgements_position_id_2Topositions position_judgements[]         @relation("position_judgements_position_id_2Topositions")
   contributors                                                     contributors?                 @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -874,6 +877,7 @@ model subjects {
   deleted_at                                               DateTime?                     @db.Timestamptz(6)
   merged_into_id                                           String?                       @db.Uuid
   joint_declaration_positions                              joint_declaration_positions[]
+  position_former_addresses                                position_former_addresses[]
   positions                                                positions[]
   related_subjects_related_subjects_subject_id_1Tosubjects related_subjects[]            @relation("related_subjects_subject_id_1Tosubjects")
   related_subjects_related_subjects_subject_id_2Tosubjects related_subjects[]            @relation("related_subjects_subject_id_2Tosubjects")
@@ -1105,6 +1109,26 @@ model position_judgements {
 
   @@id([position_id_1, position_id_2])
   @@index([position_id_2], map: "idx_position_judgements_2")
+  @@schema("public")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model position_former_addresses {
+  subject_id                                                      String       @db.Uuid
+  slug                                                            String       @db.VarChar(100)
+  position_id                                                     String       @db.Uuid
+  created_by                                                      String       @db.Uuid
+  updated_by                                                      String       @db.Uuid
+  created_at                                                      DateTime     @db.Timestamptz(6)
+  updated_at                                                      DateTime     @db.Timestamptz(6)
+  contributors_position_former_addresses_created_byTocontributors contributors @relation("position_former_addresses_created_byTocontributors", fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  positions                                                       positions    @relation(fields: [position_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  subjects                                                        subjects     @relation(fields: [subject_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  contributors_position_former_addresses_updated_byTocontributors contributors @relation("position_former_addresses_updated_byTocontributors", fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([subject_id, slug])
+  @@index([position_id], map: "idx_position_former_addresses_position")
   @@schema("public")
 }
 

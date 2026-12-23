@@ -70,6 +70,12 @@ export const EngagedSubjectMerged = S.Struct({
   payload: S.Struct({ sourcePositionId: S.String, subjectId: S.String, positionId: S.String }),
 })
 
+/** A position the text takes went to another subject, as it is or folded into one there: the text follows */
+export const TakenPositionMoved = S.Struct({
+  type: S.Literal('TakenPositionMoved'),
+  payload: S.Struct({ sourcePositionId: S.String, subjectId: S.String, positionId: S.String }),
+})
+
 /** A subject the text engaged left the site: the text no longer takes position on it */
 export const SubjectDisengaged = S.Struct({
   type: S.Literal('SubjectDisengaged'),
@@ -83,6 +89,7 @@ export const JointDeclarationEvent = S.Union(
   SignatoryWithdrawn,
   TakenPositionMerged,
   EngagedSubjectMerged,
+  TakenPositionMoved,
   SubjectDisengaged,
 )
 export type JointDeclarationEvent = S.Schema.Type<typeof JointDeclarationEvent>

@@ -83,7 +83,7 @@ export const ACT_CATALOG: Record<JournalEventType, ActKind | null> = {
     'a rattaché une prise de position à une déclaration commune',
   ),
   StatementDeleted: act('statement', 'removed', 'a retiré une prise de position'),
-  // A merge of positions, of subjects or of arguments moves the statements it touches
+  // A merge of positions, of subjects or of arguments, or a position moved, takes its statements along
   StatementMoved: ECHO,
   StatementMovedToSubject: ECHO,
   StatementArgumentsSet: ECHO,
@@ -103,6 +103,7 @@ export const ACT_CATALOG: Record<JournalEventType, ActKind | null> = {
   SignatoryWithdrawn: ECHO,
   TakenPositionMerged: ECHO,
   EngagedSubjectMerged: ECHO,
+  TakenPositionMoved: ECHO,
   SubjectDisengaged: ECHO,
 
   PublicFigureAdded: act('public_figure', 'added', 'a ajouté une personnalité'),
@@ -127,6 +128,9 @@ export const ACT_CATALOG: Record<JournalEventType, ActKind | null> = {
   PositionAdded: act('position', 'added', 'a ajouté une position'),
   PositionEdited: act('position', 'edited', 'a modifié une position'),
   PositionMergedInto: act('position', 'removed', 'a fusionné une position dans une autre'),
+  PositionMovedToSubject: act('position', 'edited', 'a déplacé une position vers un autre sujet'),
+  PositionReceived: ECHO,
+  PositionFoldedIn: ECHO,
   PositionRemoved: act('position', 'removed', 'a retiré une position'),
   PositionsJudged: act('judgement', 'added', 'a jugé deux positions l’une avec l’autre'),
 

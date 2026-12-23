@@ -1,14 +1,12 @@
 'use client'
 
 import { FormEvent, useCallback, useState } from 'react'
-import { useRedirectingAction } from '../../../../../hooks/useRedirectingAction'
-import { PositionFate } from '../../../../../domain/aggregates/subject-events'
-import { plural } from '../../../../../lib/plural'
-import { mergeSubjectsAction } from '../../../../actions/merge-subjects'
-import ActionLink from '../../../../../components/ui/ActionLink'
-import Button from '../../../../../components/ui/Button'
-import FormError from '../../../../../components/ui/FormError'
-import PositionFateField, { CARRIED_OVER } from './PositionFateField'
+import { useRedirectingAction } from '../../../../../../hooks/useRedirectingAction'
+import { PositionFate } from '../../../../../../domain/aggregates/subject-events'
+import { plural } from '../../../../../../lib/plural'
+import { mergeSubjectsAction } from '../../../../../actions/merge-subjects'
+import PositionFateField, { CARRIED_OVER } from '../../../_components/PositionFateField'
+import SubjectChangeForm from '../../../_components/SubjectChangeForm'
 import styles from './MergeSubjectsForm.module.css'
 
 /** A subject as the page read it: the revision is the one its positions were listed at */
@@ -68,16 +66,22 @@ export default function MergeSubjectsForm({
   )
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit}>
-      <p className={styles.lead}>
-        « {absorbed.title} » disparaîtra dans <strong>« {kept.title} »</strong>, qui garde son
-        titre, sa présentation et sa problématique, et reçoit les thématiques et les sujets connexes
-        qui lui manquaient. L’ancienne adresse conduira au sujet conservé.{' '}
-        <ActionLink href={otherTargetHref} quiet>
-          Choisir un autre sujet
-        </ActionLink>
-      </p>
-
+    <SubjectChangeForm
+      lead={
+        <>
+          « {absorbed.title} » disparaîtra dans <strong>« {kept.title} »</strong>, qui garde son
+          titre, sa présentation et sa problématique, et reçoit les thématiques et les sujets
+          connexes qui lui manquaient. L’ancienne adresse conduira au sujet conservé.
+        </>
+      }
+      otherSubjectHref={otherTargetHref}
+      error={error}
+      isPending={isPending}
+      submitLabel="Fusionner les deux sujets"
+      pendingLabel="Fusion…"
+      warning="Une fusion ne s’annule pas."
+      onSubmit={handleSubmit}
+    >
       {positions.length > 0 ? (
         <fieldset className={styles.positions}>
           <legend className={styles.legend}>
@@ -91,8 +95,7 @@ export default function MergeSubjectsForm({
             <PositionFateField
               key={position.id}
               position={position}
-              keptSubjectTitle={kept.title}
-              keptPositions={keptPositions}
+              destination={{ title: kept.title, positions: keptPositions }}
               value={into[position.id] ?? CARRIED_OVER}
               onChange={(value) => setInto((current) => ({ ...current, [position.id]: value }))}
             />
@@ -101,15 +104,6 @@ export default function MergeSubjectsForm({
       ) : (
         <p className={styles.empty}>Ce sujet n’a aucune position à reporter.</p>
       )}
-
-      {error && <FormError message={error} />}
-
-      <div className={styles.actions}>
-        <Button type="submit" variant="danger" disabled={isPending}>
-          {isPending ? 'Fusion…' : 'Fusionner les deux sujets'}
-        </Button>
-        <span className={styles.warning}>Une fusion ne s’annule pas.</span>
-      </div>
-    </form>
+    </SubjectChangeForm>
   )
 }

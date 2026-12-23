@@ -1,6 +1,5 @@
 import { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
 import { Effect } from 'effect'
 import { createAdminSupabaseClient } from '../../../../../infra/supabase/admin'
 import { createSubjectRepository } from '../../../../../infra/database/subject-repository-supabase'
@@ -10,6 +9,7 @@ import { canPerform } from '../../../../../domain/reputation/permissions'
 import { getAuthenticatedContributor } from '../../../../actions/get-authenticated-contributor'
 import { reviewOf } from '../../../../review-of'
 import { subjectAt } from '../../../merged-subject'
+import { positionAt } from '../../../moved-position'
 import ReviewScope from '../../../../../components/review/ReviewScope'
 import StatementSource from '../../../../../components/statements/StatementSource'
 import {
@@ -18,6 +18,7 @@ import {
   positionHref,
   subjectHref,
 } from '../../../../../domain/read-models/hrefs'
+import { positionMoveHref } from '../../../../../domain/read-models/position-move'
 import { authorOnSubjectHref } from '../../../../../domain/read-models/statement-author'
 import AuthorAvatar from '../../../../../components/statements/AuthorAvatar'
 import StatementBody from '../../../../../components/statements/StatementBody'
@@ -71,11 +72,9 @@ export default async function PositionDetailPage({ params }: PageProps) {
   )
 
   const [position, contributor] = await Promise.all([
-    Effect.runPromise(positionRepo.findBySubjectAndSlug(subject.id, positionSlug)),
+    positionAt(supabase, subject.id, positionSlug),
     getAuthenticatedContributor(),
   ])
-
-  if (!position) notFound()
 
   const positionStatements = await Effect.runPromise(
     statementRepo.findByPositionIdWithAuthors(position.id),
@@ -87,6 +86,7 @@ export default async function PositionDetailPage({ params }: PageProps) {
     .map((p) => ({ id: p.id, title: p.title, slug: p.slug }))
 
   const canEdit = !!contributor && canPerform(contributor.reputation, 'edit_position')
+  const canMove = !!contributor && canPerform(contributor.reputation, 'move_position')
   const isAdmin = !!contributor && canPerform(contributor.reputation, 'admin')
 
   const distinctAuthors = (kind: 'public_figure' | 'organisation') =>
@@ -116,7 +116,7 @@ export default async function PositionDetailPage({ params }: PageProps) {
           organisations: organisationsCount,
         }}
         adminMenu={
-          (canEdit || isAdmin) && (
+          (canEdit || canMove || isAdmin) && (
             <AdminMenu
               actions={[
                 ...(canEdit
@@ -125,6 +125,15 @@ export default async function PositionDetailPage({ params }: PageProps) {
                         label: 'Modifier',
                         icon: '✎',
                         href: `${positionHref(slug, positionSlug)}/modifier`,
+                      },
+                    ]
+                  : []),
+                ...(canMove
+                  ? [
+                      {
+                        label: 'Déplacer vers un autre sujet',
+                        icon: '⇢',
+                        href: positionMoveHref(slug, positionSlug),
                       },
                     ]
                   : []),

@@ -44,6 +44,7 @@ async function apply(decoded: JointDeclarationEvent, stored: StoredEvent, tx: Pr
       })
       return touch(tx, stored)
     case 'EngagedSubjectMerged':
+    case 'TakenPositionMoved':
       await followPosition(tx, stored.streamId, decoded.payload.sourcePositionId, {
         subject_id: decoded.payload.subjectId,
         position_id: decoded.payload.positionId,

@@ -91,8 +91,9 @@ export const PositionsJudged = S.Struct({
 export const SubjectDeleted = S.Struct({ type: S.Literal('SubjectDeleted'), payload: S.Struct({}) })
 
 /**
- * What becomes of a position when its subject is merged into another: folded
- * into a position of that subject, or, without `into`, carried over as it is.
+ * What becomes of a position that goes to another subject, alone or with its
+ * own: folded into a position of that subject, or, without `into`, carried
+ * over as it is.
  */
 export const PositionFate = S.Struct({
   positionId: S.String,
@@ -110,8 +111,8 @@ export const SubjectMergedInto = S.Struct({
 const Instant = S.String.pipe(S.filter((value) => !Number.isNaN(Date.parse(value))))
 
 /**
- * A position carried over by a merge. It was added on another stream: the
- * event says by whom and when, which the merge does not change.
+ * A position carried over from another subject. It was added on that stream:
+ * the event says by whom and when, which the move does not change.
  */
 export const CarriedPosition = S.Struct({
   ...PositionContent.fields,
@@ -124,6 +125,27 @@ export type CarriedPosition = S.Schema.Type<typeof CarriedPosition>
 export const SubjectAbsorbed = S.Struct({
   type: S.Literal('SubjectAbsorbed'),
   payload: S.Struct({ subjectId: S.String, positions: S.Array(CarriedPosition) }),
+})
+
+/**
+ * The position left for another subject, as it is or folded into a position
+ * there. Its slug is the address it had here, which now leads to it.
+ */
+export const PositionMovedToSubject = S.Struct({
+  type: S.Literal('PositionMovedToSubject'),
+  payload: S.Struct({ ...PositionFate.fields, slug: S.String, subjectId: S.String }),
+})
+
+/** The subject took a position of another one, under the same id */
+export const PositionReceived = S.Struct({
+  type: S.Literal('PositionReceived'),
+  payload: S.Struct({ subjectId: S.String, position: CarriedPosition }),
+})
+
+/** The subject folded a position of another one into its own */
+export const PositionFoldedIn = S.Struct({
+  type: S.Literal('PositionFoldedIn'),
+  payload: S.Struct({ subjectId: S.String, positionId: S.String, into: S.String }),
 })
 
 export const SubjectEvent = S.Union(
@@ -140,6 +162,9 @@ export const SubjectEvent = S.Union(
   SubjectDeleted,
   SubjectMergedInto,
   SubjectAbsorbed,
+  PositionMovedToSubject,
+  PositionReceived,
+  PositionFoldedIn,
 )
 export type SubjectEvent = S.Schema.Type<typeof SubjectEvent>
 

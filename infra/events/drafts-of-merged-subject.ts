@@ -15,22 +15,13 @@ export async function leadDraftsToSubject(
   keptId: string,
   fates: readonly PositionFate[],
 ) {
-  const absorbed = await tx.subjects.findUniqueOrThrow({
-    where: { id: absorbedId },
-    select: { slug: true },
-  })
   const kept = await tx.subjects.findUniqueOrThrow({
     where: { id: keptId },
     select: { title: true },
   })
   const titleAfter = await foldedTitles(tx, fates)
 
-  const drafts = await tx.draft_statements.findMany({
-    where: { status: { not: 'validated' } },
-    select: { id: true, subject_title: true, position_title: true },
-  })
-  // A draft finds its subject by the slug of the title it names, as its validation does
-  const concerned = drafts.filter((d) => generateSubjectSlug(d.subject_title) === absorbed.slug)
+  const concerned = await draftsToReviewOn(tx, absorbedId)
 
   for (const positionTitle of Array.from(new Set(concerned.map((d) => d.position_title)))) {
     await tx.draft_statements.updateMany({
@@ -43,6 +34,19 @@ export async function leadDraftsToSubject(
       },
     })
   }
+}
+
+/** A draft finds its subject by the slug of the title it names, as its validation does */
+export async function draftsToReviewOn(tx: PrismaTransaction, subjectId: string) {
+  const subject = await tx.subjects.findUniqueOrThrow({
+    where: { id: subjectId },
+    select: { slug: true },
+  })
+  const drafts = await tx.draft_statements.findMany({
+    where: { status: { not: 'validated' } },
+    select: { id: true, subject_title: true, position_title: true },
+  })
+  return drafts.filter((d) => generateSubjectSlug(d.subject_title) === subject.slug)
 }
 
 /** From the title of each position folded away to the title of the position it was folded into */

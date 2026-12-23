@@ -17,6 +17,7 @@ import {
   livePositions,
   mergePositions,
   mergeSubjectInto,
+  movePositionTo,
   POSITIONS_UNSETTLED,
   positionAfter,
   POSITION_GONE,
@@ -24,9 +25,15 @@ import {
   SAME_POSITION,
   positionAdded,
   positionEdited,
+  positionFoldedIn,
   positionMergedInto,
+  positionMovedToSubject,
+  positionReceived,
   positionsJudged,
+  receivePosition,
   replaySubject,
+  DESTINATION_POSITION_GONE,
+  sameNameOnDestination,
   sameNameOnTarget,
   setSubjectThemes,
   subjectAbsorbed,
@@ -492,6 +499,115 @@ describe('merging a subject into another', () => {
       createdAt: at('2024-01-12'),
       updatedAt: at('2024-03-01'),
     })
+  })
+})
+
+describe('moving a position to another subject', () => {
+  const homeId = '7c1f0a52-6f0e-4d0b-8a57-1d2e3f4a5b6c'
+  const gelInput = {
+    positionId: 'moved-1',
+    title: 'Pour un gel',
+    description: 'Une description suffisamment longue.',
+  }
+  const gel = positionAdded(gelInput)
+  const neutre = positionAdded({ ...gelInput, positionId: 'stays-1', title: 'Sans avis' })
+
+  /** The subject the position leaves, in a stream of its own */
+  const homeAfter = (...events: Array<{ type: string; payload: unknown }>) => {
+    const state = replaySubject(stream(added, ...events).map((e) => ({ ...e, streamId: homeId })))
+    if (Either.isLeft(state) || !state.right) throw new Error('expected a state')
+    return state.right
+  }
+
+  const home = homeAfter(gel, neutre)
+  const destination = rebuilt(added, pour, contre)
+  const moved = { positionId: 'moved-1', slug: 'pour-un-gel' }
+  const carriedGel = {
+    ...gelInput,
+    slug: 'pour-un-gel',
+    createdBy: 'alice',
+    createdAt: '2024-01-11T10:00:00.000Z',
+  }
+
+  it('the subject it leaves records where it went, and the address it had', () => {
+    expect(movePositionTo('target', { positionId: 'moved-1' })(home)).toEqual(
+      Either.right([positionMovedToSubject(moved, 'target')]),
+    )
+    expect(movePositionTo('target', { positionId: 'moved-1', into: 'pos-1' })(home)).toEqual(
+      Either.right([positionMovedToSubject(moved, 'target', 'pos-1')]),
+    )
+  })
+
+  it('the subject it leaves refuses a position it does not have, or no longer', () => {
+    const refusal = Either.left(new Rejected(POSITION_NOT_FOUND))
+    expect(movePositionTo('target', { positionId: 'pos-9' })(home)).toEqual(refusal)
+    const gone = homeAfter(gel, neutre, positionMovedToSubject(moved, 'target'))
+    expect(movePositionTo('target', { positionId: 'moved-1' })(gone)).toEqual(refusal)
+  })
+
+  it('the subject it joins takes it as its author wrote it', () => {
+    expect(receivePosition(home, { positionId: 'moved-1' })(destination)).toEqual(
+      Either.right([positionReceived(homeId, carriedGel)]),
+    )
+  })
+
+  it('the subject it joins refuses a position the other does not have', () => {
+    expect(receivePosition(home, { positionId: 'pos-9' })(destination)).toEqual(
+      Either.left(new Rejected(POSITION_NOT_FOUND)),
+    )
+  })
+
+  it('the subject it joins folds it into a position of its own, which must still be there', () => {
+    const fate = { positionId: 'moved-1', into: 'pos-1' }
+    expect(receivePosition(home, fate)(destination)).toEqual(
+      Either.right([positionFoldedIn(homeId, 'moved-1', 'pos-1')]),
+    )
+    const withoutPour = rebuilt(added, pour, contre, positionMergedInto('pos-1', 'pos-2'))
+    expect(receivePosition(home, fate)(withoutPour)).toEqual(
+      Either.left(new Rejected(DESTINATION_POSITION_GONE)),
+    )
+  })
+
+  it('the subject it joins refuses a name it already has, even on a position gone', () => {
+    const twin = homeAfter(positionAdded({ ...pourInput, positionId: 'moved-1' }))
+    const refusal = Either.left(new Rejected(sameNameOnDestination('Pour une hausse')))
+    expect(receivePosition(twin, { positionId: 'moved-1' })(destination)).toEqual(refusal)
+
+    const pourGone = rebuilt(added, pour, contre, positionMergedInto('pos-1', 'pos-2'))
+    expect(receivePosition(twin, { positionId: 'moved-1' })(pourGone)).toEqual(refusal)
+  })
+
+  it('replays the subject it left without it, nor what was judged of it', () => {
+    const judged = positionsJudged('moved-1', 'stays-1', true)
+    for (const into of [undefined, 'pos-1']) {
+      const state = homeAfter(gel, neutre, judged, positionMovedToSubject(moved, 'target', into))
+      expect(livePositions(state).map((p) => p.id)).toEqual(['stays-1'])
+      expect(state.judgements).toEqual([])
+    }
+  })
+
+  it('replays the subject it joined with it, added by its author on its day', () => {
+    const state = rebuilt(added, pour, positionReceived(homeId, carriedGel))
+    expect(findPosition(state, 'moved-1')).toMatchObject({
+      slug: 'pour-un-gel',
+      subjectId: streamId,
+      createdBy: 'alice',
+      createdAt: at('2024-01-11'),
+      updatedAt: at('2024-01-12'),
+    })
+  })
+
+  it('replays the subject that folded it in with the positions it had', () => {
+    const state = rebuilt(added, pour, positionFoldedIn(homeId, 'moved-1', 'pos-1'))
+    expect(livePositions(state).map((p) => p.id)).toEqual(['pos-1'])
+  })
+
+  it('may come back to the subject it left: its name was not kept there', () => {
+    const left = homeAfter(gel, neutre, positionMovedToSubject(moved, streamId))
+    const away = rebuilt(added, positionReceived(homeId, carriedGel))
+    expect(receivePosition(away, { positionId: 'moved-1' })(left)).toEqual(
+      Either.right([positionReceived(streamId, carriedGel)]),
+    )
   })
 })
 
